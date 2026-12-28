@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using RecVerify.Audio;
 
 namespace RecVerify.Player
 {
@@ -50,6 +51,8 @@ namespace RecVerify.Player
         private float _bobTimer;
         private Vector3 _currentBobOffset;
         private bool _isCrouching;
+
+        private float _prevBobSin;
 
         private void Awake()
         {
@@ -188,7 +191,16 @@ namespace RecVerify.Player
                 float amp = isSprinting ? sprintBobAmplitude : walkBobAmplitude;
 
                 _bobTimer += Time.deltaTime * freq;
-                float bobY = Mathf.Sin(_bobTimer) * amp;
+                float curSin = Mathf.Sin(_bobTimer);
+
+                // 시점이 위에서 아래로 떨어질 때마다 발소리 1회 재생
+                if (_prevBobSin >= 0f && curSin < 0f)
+                {
+                    HorrorAudioManager.Instance?.PlayFootstep(isSprinting, _isCrouching);
+                }
+                _prevBobSin = curSin;
+
+                float bobY = curSin * amp;
                 float bobX = Mathf.Cos(_bobTimer * 0.5f) * (amp * 0.6f);
 
                 Vector3 targetOffset = new Vector3(bobX, bobY, 0f);
@@ -197,6 +209,7 @@ namespace RecVerify.Player
             else
             {
                 _bobTimer = 0f;
+                _prevBobSin = 0f;
                 _currentBobOffset = Vector3.Lerp(_currentBobOffset, Vector3.zero, Time.deltaTime * bobReturnSpeed);
             }
 
@@ -212,6 +225,7 @@ namespace RecVerify.Player
             if (bodycamLight != null)
             {
                 bodycamLight.enabled = !bodycamLight.enabled;
+                HorrorAudioManager.Instance?.PlayFlashlightToggle(bodycamLight.enabled);
             }
         }
     }

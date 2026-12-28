@@ -1,4 +1,5 @@
 using UnityEngine;
+using RecVerify.Audio;
 
 namespace RecVerify.Interaction
 {
@@ -43,11 +44,13 @@ namespace RecVerify.Interaction
         {
             if (isLocked)
             {
+                HorrorAudioManager.Instance?.PlayDoorLocked();
                 Debug.Log($"[FacilityDoor] {doorName} is locked.");
                 return;
             }
 
             _isOpen = !_isOpen;
+            HorrorAudioManager.Instance?.PlayDoorToggle(_isOpen);
         }
 
         /// <summary>

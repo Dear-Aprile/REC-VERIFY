@@ -6276,6 +6276,67 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &1298004741
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1298004743}
+  - component: {fileID: 1298004742}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1298004742
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1298004741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39851c57dcb1fb74386d2d9e872acb68, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  glitchController: {fileID: 1564030583}
+  masterVolume: 0.85
+  ambientVolume: 0.35
+  sfxVolume: 0.85
+  maxGlitchAudioVolume: 0.55
+  ambientLoopClip: {fileID: 0}
+  glitchStaticClip: {fileID: 0}
+  footstepClip: {fileID: 0}
+  flashlightClickClip: {fileID: 0}
+  flashBurstClip: {fileID: 0}
+  doorToggleClip: {fileID: 0}
+  doorLockedClip: {fileID: 0}
+  camcorderAimClip: {fileID: 0}
+  shutterCaptureClip: {fileID: 0}
+  terminalBeepClip: {fileID: 0}
+  terminalOkClip: {fileID: 0}
+  terminalFailClip: {fileID: 0}
+--- !u!4 &1298004743
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1298004741}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1300558434
 GameObject:
   m_ObjectHideFlags: 0
@@ -11276,3 +11337,4 @@ SceneRoots:
   - {fileID: 1989361621}
   - {fileID: 587116536}
   - {fileID: 1847404523}
+  - {fileID: 1298004743}

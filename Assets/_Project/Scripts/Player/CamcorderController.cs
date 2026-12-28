@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using RecVerify.Anomaly;
 using RecVerify.VFX;
+using RecVerify.Audio;
 
 namespace RecVerify.Player
 {
@@ -159,6 +160,8 @@ namespace RecVerify.Player
                 _isAiming = wantsAim;
                 if (viewfinderRoot != null) viewfinderRoot.SetActive(_isAiming);
                 if (!_isAiming) _targetAimFov = maxAimFov;
+
+                HorrorAudioManager.Instance?.PlayCamcorderAim(_isAiming);
             }
 
             if (_isAiming)
@@ -302,6 +305,8 @@ namespace RecVerify.Player
             }
 
             target.MarkRecorded();
+
+            HorrorAudioManager.Instance?.PlayShutterCapture();
 
             if (glitchController != null)
             {

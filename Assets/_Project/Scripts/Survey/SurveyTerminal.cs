@@ -7,6 +7,7 @@ using RecVerify.Data;
 using RecVerify.Interaction;
 using RecVerify.Player;
 using RecVerify.VFX;
+using RecVerify.Audio;
 
 namespace RecVerify.Survey
 {
@@ -89,6 +90,8 @@ namespace RecVerify.Survey
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             SetPlayerControlsActive(true);
+
+            HorrorAudioManager.Instance?.PlayTerminalBeep(0.8f);
         }
 
         private void SelectBestInitialPhoto()
@@ -130,6 +133,8 @@ namespace RecVerify.Survey
 
         private void RefreshTerminalUI()
         {
+            HorrorAudioManager.Instance?.PlayTerminalBeep(1.0f);
+
             RefreshPhotoViewer();
 
             if (shiftManager == null || shiftManager.IsAllShiftsCompleted || shiftManager.CurrentShift == null)
@@ -173,6 +178,8 @@ namespace RecVerify.Survey
 
         private void RefreshPhotoViewer()
         {
+            HorrorAudioManager.Instance?.PlayTerminalBeep(1.2f);
+
             var evidences = camcorderController != null ? camcorderController.CapturedEvidences : null;
             int count = evidences != null ? evidences.Count : 0;
 
@@ -247,6 +254,8 @@ namespace RecVerify.Survey
             {
                 if (resultText != null)
                 {
+                    HorrorAudioManager.Instance?.PlayTerminalResult(false);
+
                     resultText.text = "MISSING PHOTO EVIDENCE // RECORD IT FIRST";
                     resultText.color = new Color(1f, 0.65f, 0.2f, 1f);
                 }
@@ -266,6 +275,8 @@ namespace RecVerify.Survey
             if (isTruth)
             {
                 TruthCount++;
+
+                HorrorAudioManager.Instance?.PlayTerminalResult(true);
                 if (resultText != null)
                 {
                     resultText.text = q.anomalyExistsInShift
@@ -279,6 +290,7 @@ namespace RecVerify.Survey
             {
                 // 케이스 3: 거짓 보고(있는 걸 NO / 없는 걸 YES) -> 강력한 공포 피드백!
                 LieCount++;
+                HorrorAudioManager.Instance?.PlayTerminalResult(false);
                 if (resultText != null)
                 {
                     resultText.text = q.anomalyExistsInShift

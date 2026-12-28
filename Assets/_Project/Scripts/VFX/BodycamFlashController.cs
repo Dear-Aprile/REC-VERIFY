@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -61,6 +62,9 @@ namespace RecVerify.VFX
         // 추후 바디캠 HUD(충전 바)에서 읽어갈 프로퍼티
         public float CooldownProgress => Mathf.Clamp01(1f - (_cooldownTimer / cooldownDuration));
         public bool IsReady => _cooldownTimer <= 0f;
+
+        // 플래시가 터질 때 위치·방향·사거리·각도를 전파 (은신 이상 현상들이 수신)
+        public static event Action<Vector3, Vector3, float, float> OnFlashFired;
 
         private void Awake()
         {
@@ -166,7 +170,12 @@ namespace RecVerify.VFX
 
             if (flashLight != null)
             {
-                flashLight.enabled = true;
+                OnFlashFired?.Invoke(
+                    flashLight.transform.position,
+                    flashLight.transform.forward,
+                    flashLight.range,
+                    flashLight.spotAngle
+                );
             }
 
             // 1단계: 급격한 섬광 폭발 (Rise)

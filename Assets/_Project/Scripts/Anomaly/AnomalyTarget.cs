@@ -28,6 +28,9 @@ namespace RecVerify.Anomaly
         public float GlitchProximityIntensity => glitchProximityIntensity;
         public bool IsRecorded { get; private set; }
 
+        // 은신 이상 현상이 숨어 있는 동안 캠코더가 감지하지 못하게 막는 스위치
+        public bool IsDetectable { get; set; } = true;
+
         private void OnEnable()
         {
             if (!ActiveAnomalies.Contains(this))

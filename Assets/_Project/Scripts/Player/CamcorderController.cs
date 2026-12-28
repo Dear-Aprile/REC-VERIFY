@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,6 +8,13 @@ using RecVerify.VFX;
 
 namespace RecVerify.Player
 {
+    public class CapturedEvidence
+    {
+        public string AnomalyId;
+        public string DisplayName;
+        public Texture2D Snapshot;
+    }
+
     public class CamcorderController : MonoBehaviour
     {
         [Header("필수 컴포넌트 연결")]
@@ -15,13 +23,12 @@ namespace RecVerify.Player
 
         [Header("줌 & 시야각(FOV) 설정")]
         [SerializeField] private float normalFov = 70f;
-        [SerializeField] private float minAimFov = 22f; // 최대 줌인 (약 3.0x)
-        [SerializeField] private float maxAimFov = 60f; // 기본 뷰파인더 (1.0x)
+        [SerializeField] private float minAimFov = 22f;
+        [SerializeField] private float maxAimFov = 60f;
         [SerializeField] private float zoomStep = 6f;
         [SerializeField] private float fovSmoothSpeed = 12f;
 
         [Header("피사체 프레임 판정 범위 (화면 중앙 0.5 기준)")]
-        [Tooltip("0.22이면 화면 중앙 가로/세로 0.28 ~ 0.72 안에 들어왔을 때 감지")]
         [SerializeField] private float frameHalfMargin = 0.22f;
         [SerializeField] private float progressDecaySpeed = 0.7f;
 
@@ -48,13 +55,11 @@ namespace RecVerify.Player
         private bool _wasGlitchDriven;
         private bool _isCapturing;
 
-        private Texture2D _lastCapturedSnapshot;
-        private AnomalyTarget _lastRecordedAnomaly;
+        // 이번 교대(Shift)에서 촬영한 모든 증거 사진 목록
+        private readonly List<CapturedEvidence> _capturedEvidences = new List<CapturedEvidence>();
         private Coroutine _previewCoroutine;
 
-        // 추후 Phase 4 설문 단말기에서 방금 찍은 사진과 대상을 꺼내 쓰는 프로퍼티
-        public Texture2D LastCapturedSnapshot => _lastCapturedSnapshot;
-        public AnomalyTarget LastRecordedAnomaly => _lastRecordedAnomaly;
+        public IReadOnlyList<CapturedEvidence> CapturedEvidences => _capturedEvidences;
         public bool IsAiming => _isAiming;
 
         private void Awake()
@@ -81,12 +86,7 @@ namespace RecVerify.Player
         private void OnDestroy()
         {
             _input.Dispose();
-
-            // 런타임에 동적 생성한 Texture2D 메모리 해제
-            if (_lastCapturedSnapshot != null)
-            {
-                Destroy(_lastCapturedSnapshot);
-            }
+            ClearAllEvidences();
         }
 
         private void Update()
@@ -107,6 +107,49 @@ namespace RecVerify.Player
             }
         }
 
+        public bool HasRecordedAnomaly(string anomalyId)
+        {
+            if (string.IsNullOrEmpty(anomalyId)) return false;
+
+            for (int i = 0; i < _capturedEvidences.Count; i++)
+            {
+                if (_capturedEvidences[i].AnomalyId == anomalyId) return true;
+            }
+            return false;
+        }
+
+        public int FindEvidenceIndex(string anomalyId)
+        {
+            if (string.IsNullOrEmpty(anomalyId)) return -1;
+
+            for (int i = 0; i < _capturedEvidences.Count; i++)
+            {
+                if (_capturedEvidences[i].AnomalyId == anomalyId) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// 다음 교대(Shift)로 넘어갈 때 이전 교대 스냅샷 메모리를 전부 해제하고 비움
+        /// </summary>
+        public void ClearAllEvidences()
+        {
+            for (int i = 0; i < _capturedEvidences.Count; i++)
+            {
+                if (_capturedEvidences[i].Snapshot != null)
+                {
+                    Destroy(_capturedEvidences[i].Snapshot);
+                }
+            }
+            _capturedEvidences.Clear();
+
+            if (snapshotPreviewUI != null)
+            {
+                snapshotPreviewUI.texture = null;
+                snapshotPreviewUI.gameObject.SetActive(false);
+            }
+        }
+
         private void HandleAimAndZoom()
         {
             bool wantsAim = _input.Player.AimCamcorder.IsPressed();
@@ -114,15 +157,8 @@ namespace RecVerify.Player
             if (wantsAim != _isAiming)
             {
                 _isAiming = wantsAim;
-                if (viewfinderRoot != null)
-                {
-                    viewfinderRoot.SetActive(_isAiming);
-                }
-
-                if (!_isAiming)
-                {
-                    _targetAimFov = maxAimFov; // 캠코더 내리면 줌 초기화
-                }
+                if (viewfinderRoot != null) viewfinderRoot.SetActive(_isAiming);
+                if (!_isAiming) _targetAimFov = maxAimFov;
             }
 
             if (_isAiming)
@@ -149,31 +185,26 @@ namespace RecVerify.Player
 
             AnomalyTarget bestTarget = null;
             float closestCenterDist = float.MaxValue;
-
             Vector3 camPos = playerCamera.transform.position;
 
             foreach (AnomalyTarget anomaly in AnomalyTarget.ActiveAnomalies)
             {
-                if (anomaly == null) continue;
+                if (anomaly == null || !anomaly.IsDetectable) continue;
 
                 Vector3 targetPos = anomaly.TargetPosition;
                 float distance = Vector3.Distance(camPos, targetPos);
                 if (distance > anomaly.MaxRecordDistance) continue;
 
-                // 1단계: 월드 좌표 -> 카메라 화면 비율(Viewport: 0~1) 변환
                 Vector3 vp = playerCamera.WorldToViewportPoint(targetPos);
-
-                // 카메라 뒤쪽(z <= 0)이거나 중앙 조준 프레임 밖이면 제외
                 if (vp.z <= 0f) continue;
                 if (Mathf.Abs(vp.x - 0.5f) > frameHalfMargin || Mathf.Abs(vp.y - 0.5f) > frameHalfMargin)
                     continue;
 
-                // 2단계: 벽에 가려져 있지 않은지 Raycast 시선(Line of Sight) 검증
                 Vector3 dir = (targetPos - camPos).normalized;
                 if (Physics.Raycast(camPos, dir, out RaycastHit hit, distance + 0.2f))
                 {
                     bool hitTarget = hit.transform == anomaly.transform || hit.transform.IsChildOf(anomaly.transform);
-                    if (!hitTarget) continue; // 벽이나 문에 가로막힘
+                    if (!hitTarget) continue;
                 }
 
                 float centerDist = Vector2.Distance(new Vector2(vp.x, vp.y), new Vector2(0.5f, 0.5f));
@@ -184,14 +215,12 @@ namespace RecVerify.Player
                 }
             }
 
-            // 다른 대상으로 바뀌면 녹화 진행도 초기화
             if (bestTarget != _detectedTarget)
             {
                 _recordProgress = 0f;
                 _detectedTarget = bestTarget;
             }
 
-            // 이상 현상을 조준 중이면 글리치/파형을 실시간으로 반응시킴
             if (_detectedTarget != null && !_detectedTarget.IsRecorded)
             {
                 if (glitchController != null)
@@ -215,9 +244,7 @@ namespace RecVerify.Player
                 return;
             }
 
-            bool isHoldingRecord = _input.Player.Record.IsPressed();
-
-            if (isHoldingRecord)
+            if (_input.Player.Record.IsPressed())
             {
                 _recordProgress += Time.deltaTime / _detectedTarget.RequiredRecordTime;
 
@@ -236,11 +263,8 @@ namespace RecVerify.Player
         private IEnumerator CaptureSnapshotRoutine(AnomalyTarget target)
         {
             _isCapturing = true;
-
-            // 메인 프레임 렌더링이 완전히 끝난 안전한 타이밍까지 대기
             yield return new WaitForEndOfFrame();
 
-            // 임시 RenderTexture로 현재 카메라 시점(HUD 제외 순수 3D+VFX 화면)을 찰칵 캡처
             RenderTexture rt = RenderTexture.GetTemporary(snapshotWidth, snapshotHeight, 24, RenderTextureFormat.ARGB32);
             RenderTexture prevActive = RenderTexture.active;
             RenderTexture prevTarget = playerCamera.targetTexture;
@@ -253,28 +277,38 @@ namespace RecVerify.Player
             snapshot.ReadPixels(new Rect(0, 0, snapshotWidth, snapshotHeight), 0, 0);
             snapshot.Apply();
 
-            // 카메라 및 RenderTexture 상태 반드시 원복
             playerCamera.targetTexture = prevTarget;
             RenderTexture.active = prevActive;
             RenderTexture.ReleaseTemporary(rt);
 
-            // 기존 스냅샷 메모리 정리 후 새 증거 사진 보관
-            if (_lastCapturedSnapshot != null)
+            // 이미 같은 ID의 사진이 있으면 교체, 없으면 앨범에 추가
+            int existingIdx = FindEvidenceIndex(target.AnomalyId);
+            if (existingIdx >= 0)
             {
-                Destroy(_lastCapturedSnapshot);
+                if (_capturedEvidences[existingIdx].Snapshot != null)
+                {
+                    Destroy(_capturedEvidences[existingIdx].Snapshot);
+                }
+                _capturedEvidences[existingIdx].Snapshot = snapshot;
             }
-            _lastCapturedSnapshot = snapshot;
-            _lastRecordedAnomaly = target;
+            else
+            {
+                _capturedEvidences.Add(new CapturedEvidence
+                {
+                    AnomalyId = target.AnomalyId,
+                    DisplayName = target.DisplayName,
+                    Snapshot = snapshot
+                });
+            }
 
             target.MarkRecorded();
 
-            // 촬영 성공 피드백: 강한 글리치 폭발 + 좌측 하단 스냅샷 미리보기 표시
             if (glitchController != null)
             {
                 glitchController.TriggerGlitchBurst(duration: 0.45f, glitchPeak: 0.85f, noisePeak: 0.5f);
             }
 
-            ShowSnapshotPreview(_lastCapturedSnapshot);
+            ShowSnapshotPreview(snapshot);
 
             _recordProgress = 0f;
             _isCapturing = false;
@@ -287,20 +321,14 @@ namespace RecVerify.Player
             snapshotPreviewUI.texture = texture;
             snapshotPreviewUI.gameObject.SetActive(true);
 
-            if (_previewCoroutine != null)
-            {
-                StopCoroutine(_previewCoroutine);
-            }
+            if (_previewCoroutine != null) StopCoroutine(_previewCoroutine);
             _previewCoroutine = StartCoroutine(HidePreviewAfterDelay());
         }
 
         private IEnumerator HidePreviewAfterDelay()
         {
             yield return new WaitForSeconds(previewShowDuration);
-            if (snapshotPreviewUI != null)
-            {
-                snapshotPreviewUI.gameObject.SetActive(false);
-            }
+            if (snapshotPreviewUI != null) snapshotPreviewUI.gameObject.SetActive(false);
             _previewCoroutine = null;
         }
 

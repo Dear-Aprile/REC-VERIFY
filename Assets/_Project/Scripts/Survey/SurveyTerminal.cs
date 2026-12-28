@@ -1,7 +1,9 @@
-using System.Collections;
+ï»¿using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using RecVerify.Core;
+using RecVerify.Data;
 using RecVerify.Interaction;
 using RecVerify.Player;
 using RecVerify.VFX;
@@ -10,7 +12,8 @@ namespace RecVerify.Survey
 {
     public class SurveyTerminal : MonoBehaviour, IInteractable
     {
-        [Header("ÇÃ·¹ÀÌ¾î & VFX ¿¬°á (Player ¿ÀºêÁ§Æ® µî)")]
+        [Header("ë§¤ë‹ˆì € & í”Œë ˆì´ì–´/VFX ì—°ê²°")]
+        [SerializeField] private ShiftManager shiftManager;
         [SerializeField] private FirstPersonBodycamController bodycamController;
         [SerializeField] private CamcorderController camcorderController;
         [SerializeField] private BodycamFlashController flashController;
@@ -18,24 +21,25 @@ namespace RecVerify.Survey
         [SerializeField] private BodycamGlitchController glitchController;
         [SerializeField] private LightStrobeController observationLightStrobe;
 
-        [Header("¼³¹® UI ¿¬°á (Survey_Panel ÇÏÀ§)")]
+        [Header("ì„¤ë¬¸ UI ì—°ê²° (Survey_Panel í•˜ìœ„)")]
         [SerializeField] private GameObject surveyPanel;
+        [SerializeField] private TextMeshProUGUI headerText;
         [SerializeField] private RawImage snapshotImage;
         [SerializeField] private TextMeshProUGUI evidenceInfoText;
+        [SerializeField] private Button prevPhotoButton;
+        [SerializeField] private Button nextPhotoButton;
         [SerializeField] private TextMeshProUGUI questionText;
         [SerializeField] private TextMeshProUGUI resultText;
         [SerializeField] private Button yesButton;
         [SerializeField] private Button noButton;
         [SerializeField] private Button closeButton;
 
-        [Header("ÇöÀç Å×½ºÆ® ¼³¹® ¼³Á¤ (Phase 4-2¿¡¼­ ScriptableObject·Î È®Àå)")]
-        [SerializeField] private string targetAnomalyId = "ANM_001";
-        [SerializeField] private string currentQuestion = "Q1. DID YOU OBSERVE AND RECORD AN ANOMALY BEHIND THE ZONE B WINDOW?";
-
         private bool _isTerminalOpen;
         private bool _isVerifying;
 
-        // ÃßÈÄ ÀúÀå/¿£µù ½Ã½ºÅÛ¿¡ ³Ñ±æ Ä«¿îÆ®
+        private int _currentQuestionIndex = 0;
+        private int _currentPhotoIndex = 0;
+
         public int TruthCount { get; private set; }
         public int LieCount { get; private set; }
 
@@ -46,10 +50,12 @@ namespace RecVerify.Survey
         {
             if (surveyPanel != null) surveyPanel.SetActive(false);
 
-            // ¹öÆ° Å¬¸¯ ÀÌº¥Æ®¸¦ ÄÚµå¿¡¼­ Á÷Á¢ ¿¬°á (Inspector ¿À¿¬°á ¹æÁö)
             if (yesButton != null) yesButton.onClick.AddListener(() => SubmitAnswer(true));
             if (noButton != null) noButton.onClick.AddListener(() => SubmitAnswer(false));
             if (closeButton != null) closeButton.onClick.AddListener(CloseTerminal);
+
+            if (prevPhotoButton != null) prevPhotoButton.onClick.AddListener(() => ChangePhoto(-1));
+            if (nextPhotoButton != null) nextPhotoButton.onClick.AddListener(() => ChangePhoto(1));
         }
 
         public void Interact()
@@ -63,13 +69,11 @@ namespace RecVerify.Survey
             _isTerminalOpen = true;
             _isVerifying = false;
 
-            // ÇÃ·¹ÀÌ¾î ÀÌµ¿¡¤½ÃÁ¡¡¤ÇÃ·¡½Ã¡¤Ä·ÄÚ´õ ÀÔ·Â Àá±ñ Á¤Áö (±Û¸®Ä¡ ÄÁÆ®·Ñ·¯´Â À¯Áö!)
             SetPlayerControlsActive(false);
-
-            // ¸¶¿ì½º Ä¿¼­ ÇØÁ¦ ¹× Ç¥½Ã
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
+            SelectBestInitialPhoto();
             RefreshTerminalUI();
 
             if (surveyPanel != null) surveyPanel.SetActive(true);
@@ -82,39 +86,114 @@ namespace RecVerify.Survey
             _isTerminalOpen = false;
             if (surveyPanel != null) surveyPanel.SetActive(false);
 
-            // ¸¶¿ì½º Ä¿¼­ ´Ù½Ã °íÁ¤ ¹× ÇÃ·¹ÀÌ¾î Á¶ÀÛ º¹±Í
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
-
             SetPlayerControlsActive(true);
+        }
+
+        private void SelectBestInitialPhoto()
+        {
+            if (camcorderController == null || camcorderController.CapturedEvidences.Count == 0)
+            {
+                _currentPhotoIndex = -1;
+                return;
+            }
+
+            ShiftData shift = shiftManager != null ? shiftManager.CurrentShift : null;
+            if (shift != null && _currentQuestionIndex < shift.questions.Count)
+            {
+                string targetId = shift.questions[_currentQuestionIndex].targetAnomalyId;
+                // ì¼ì¹˜í•˜ëŠ” ì‚¬ì§„ì´ ìˆìœ¼ë©´ ìë™ ì„ íƒ, ì—†ìœ¼ë©´ -1(ë¹ˆ í™”ë©´)ë¡œ ë‘ì–´ ì—‰ëš±í•œ ì‚¬ì§„ ë°©ì§€
+                _currentPhotoIndex = camcorderController.FindEvidenceIndex(targetId);
+                return;
+            }
+
+            _currentPhotoIndex = -1;
+        }
+
+        private void ChangePhoto(int delta)
+        {
+            if (camcorderController == null) return;
+            int count = camcorderController.CapturedEvidences.Count;
+            if (count == 0) return;
+
+            if (_currentPhotoIndex < 0)
+            {
+                _currentPhotoIndex = delta > 0 ? 0 : count - 1;
+            }
+            else
+            {
+                _currentPhotoIndex = (_currentPhotoIndex + delta + count) % count;
+            }
+            RefreshPhotoViewer();
         }
 
         private void RefreshTerminalUI()
         {
-            if (questionText != null) questionText.text = currentQuestion;
+            RefreshPhotoViewer();
+
+            if (shiftManager == null || shiftManager.IsAllShiftsCompleted || shiftManager.CurrentShift == null)
+            {
+                if (headerText != null) headerText.text = "OBSERVATION TERMINAL // STANDBY";
+                if (questionText != null) questionText.text = $"ALL SHIFTS COMPLETED.\nTRUTH REPORTS: {TruthCount}  |  DISCREPANCIES: {LieCount}";
+                if (resultText != null)
+                {
+                    resultText.text = "DUTY FINISHED";
+                    resultText.color = new Color(0.45f, 1f, 0.6f, 1f);
+                }
+                SetAnswerButtonsInteractable(false);
+                if (closeButton != null) closeButton.interactable = true;
+                return;
+            }
+
+            ShiftData shift = shiftManager.CurrentShift;
+            if (_currentQuestionIndex >= shift.questions.Count)
+            {
+                _currentQuestionIndex = 0;
+            }
+
+            SurveyQuestionData q = shift.questions[_currentQuestionIndex];
+
+            if (headerText != null)
+            {
+                headerText.text = $"TERMINAL // {shift.shiftTitle}  â€”  QUESTION {_currentQuestionIndex + 1} / {shift.questions.Count}";
+            }
+
+            if (questionText != null) questionText.text = q.questionText;
+
             if (resultText != null)
             {
                 resultText.text = "AWAITING REPORT...";
                 resultText.color = Color.white;
             }
 
-            SetButtonsInteractable(true);
+            SetAnswerButtonsInteractable(true);
+            if (closeButton != null) closeButton.interactable = true;
+        }
 
-            // Ä·ÄÚ´õ°¡ ÃÖ±Ù¿¡ ÂïÀº ½º³À¼¦ »çÁø°ú ´ë»ó ºÒ·¯¿À±â
-            Texture2D capturedPhoto = camcorderController != null ? camcorderController.LastCapturedSnapshot : null;
-            var recordedAnomaly = camcorderController != null ? camcorderController.LastRecordedAnomaly : null;
+        private void RefreshPhotoViewer()
+        {
+            var evidences = camcorderController != null ? camcorderController.CapturedEvidences : null;
+            int count = evidences != null ? evidences.Count : 0;
 
-            if (capturedPhoto != null && recordedAnomaly != null)
+            // ì‚¬ì§„ì´ 1ì¥ì´ë¼ë„ ìˆìœ¼ë©´ ì–¸ì œë“  ë„˜ê²¨ì„œ í™•ì¸ ê°€ëŠ¥
+            bool canBrowse = count > 0;
+            if (prevPhotoButton != null) prevPhotoButton.interactable = canBrowse;
+            if (nextPhotoButton != null) nextPhotoButton.interactable = canBrowse;
+
+            if (count > 0 && _currentPhotoIndex >= 0 && _currentPhotoIndex < count)
             {
+                CapturedEvidence current = evidences[_currentPhotoIndex];
+
                 if (snapshotImage != null)
                 {
-                    snapshotImage.texture = capturedPhoto;
+                    snapshotImage.texture = current.Snapshot;
                     snapshotImage.color = Color.white;
                 }
 
                 if (evidenceInfoText != null)
                 {
-                    evidenceInfoText.text = $"EVIDENCE LOADED: {recordedAnomaly.AnomalyId} ({recordedAnomaly.DisplayName})";
+                    evidenceInfoText.text = $"PHOTO [{_currentPhotoIndex + 1}/{count}]  {current.AnomalyId} ({current.DisplayName})";
                     evidenceInfoText.color = new Color(0.45f, 1f, 0.6f, 1f);
                 }
             }
@@ -128,7 +207,9 @@ namespace RecVerify.Survey
 
                 if (evidenceInfoText != null)
                 {
-                    evidenceInfoText.text = "NO EVIDENCE SNAPSHOT CAPTURED";
+                    evidenceInfoText.text = count > 0
+                        ? $"NO MATCHING PHOTO  (ALBUM: {count} â€” USE < PREV / NEXT >)"
+                        : "NO EVIDENCE PHOTOS CAPTURED [0/0]";
                     evidenceInfoText.color = new Color(1f, 0.65f, 0.25f, 1f);
                 }
             }
@@ -136,83 +217,124 @@ namespace RecVerify.Survey
 
         private void SubmitAnswer(bool answeredYes)
         {
-            if (_isVerifying) return;
+            if (_isVerifying || shiftManager == null || shiftManager.CurrentShift == null) return;
             StartCoroutine(VerifyReportRoutine(answeredYes));
         }
 
         private IEnumerator VerifyReportRoutine(bool answeredYes)
         {
             _isVerifying = true;
-            SetButtonsInteractable(false);
+            SetAnswerButtonsInteractable(false);
+            if (closeButton != null) closeButton.interactable = false;
 
-            // 1´Ü°è: °ËÁõ ¿¬Ãâ (VERIFYING...)
             if (resultText != null)
             {
                 resultText.color = new Color(0.75f, 0.88f, 1f, 1f);
                 resultText.text = "VERIFYING SIGNAL.";
-                yield return new WaitForSeconds(0.45f);
+                yield return new WaitForSeconds(0.35f);
                 resultText.text = "VERIFYING SIGNAL..";
-                yield return new WaitForSeconds(0.45f);
+                yield return new WaitForSeconds(0.35f);
                 resultText.text = "VERIFYING SIGNAL...";
-                yield return new WaitForSeconds(0.45f);
+                yield return new WaitForSeconds(0.35f);
             }
 
-            // 2´Ü°è: ½ÇÁ¦ ÃÔ¿µ »ç½Ç°ú ÇÃ·¹ÀÌ¾î ´äº¯ ´ëÁ¶
-            bool actuallyRecordedTarget = camcorderController != null
-                && camcorderController.LastRecordedAnomaly != null
-                && camcorderController.LastRecordedAnomaly.AnomalyId == targetAnomalyId;
+            ShiftData shift = shiftManager.CurrentShift;
+            SurveyQuestionData q = shift.questions[_currentQuestionIndex];
+            bool hasPhoto = camcorderController != null && camcorderController.HasRecordedAnomaly(q.targetAnomalyId);
 
-            // Áø½Ç ÆÇÁ¤: ½ÇÁ¦·Î Âï°í YES¶ó°í ´äÇß°Å³ª, ¾È Âï°í NO¶ó°í ´äÇßÀ» ¶§
-            // (´Ü, Áõ°Å ¾øÀÌ NO¸¸ ´©¸£´Â ²Ä¼ö¸¦ ¸·±â À§ÇØ ¿©±â¼­´Â "Âï°í YES"¸¸ ¿ÏÀü °ËÁõ Åë°ú·Î Ã³¸®)
-            bool isTruthVerified = actuallyRecordedTarget && answeredYes;
+            // ì¼€ì´ìŠ¤ 1: ì‹¤ì œë¡œ ì¡´ì¬í•˜ëŠ” ì´ìƒ í˜„ìƒì— YESë¼ê³  í–ˆì§€ë§Œ, ì¦ê±° ì‚¬ì§„ì„ ì•ˆ ì°ì–´ì˜¨ ê²½ìš° -> ë‹¤ì‹œ ì°ì–´ì˜¤ê²Œ í‡´ì¥
+            if (q.anomalyExistsInShift && answeredYes && !hasPhoto)
+            {
+                if (resultText != null)
+                {
+                    resultText.text = "MISSING PHOTO EVIDENCE // RECORD IT FIRST";
+                    resultText.color = new Color(1f, 0.65f, 0.2f, 1f);
+                }
 
-            if (isTruthVerified)
+                TriggerPenaltyVFX(glitchDuration: 0.7f, strobeDuration: 1.8f);
+                yield return new WaitForSeconds(1.3f);
+
+                _isVerifying = false;
+                CloseTerminal();
+                yield break;
+            }
+
+            // ì¼€ì´ìŠ¤ 2: ì§„ì‹¤ íŒì • (ìˆìœ¼ë©´ ì‚¬ì§„+YES / ì—†ìœ¼ë©´ NO)
+            bool isTruth = (q.anomalyExistsInShift && answeredYes && hasPhoto)
+                        || (!q.anomalyExistsInShift && !answeredYes);
+
+            if (isTruth)
             {
                 TruthCount++;
                 if (resultText != null)
                 {
-                    resultText.text = "VERIFIED // REPORT ACCEPTED";
+                    resultText.text = q.anomalyExistsInShift
+                        ? "VERIFIED // EVIDENCE MATCHED"
+                        : "VERIFIED // ZONE CONFIRMED CLEAR";
                     resultText.color = new Color(0.35f, 1f, 0.55f, 1f);
                 }
-
-                yield return new WaitForSeconds(1.4f);
-                _isVerifying = false;
-                CloseTerminal();
+                yield return new WaitForSeconds(1.1f);
             }
             else
             {
-                // °ÅÁş º¸°í ¶Ç´Â Áõ°Å ´©¶ô ¿À´ä -> °­·ÂÇÑ °øÆ÷ ÇÇµå¹é!
+                // ì¼€ì´ìŠ¤ 3: ê±°ì§“ ë³´ê³ (ìˆëŠ” ê±¸ NO / ì—†ëŠ” ê±¸ YES) -> ê°•ë ¥í•œ ê³µí¬ í”¼ë“œë°±!
                 LieCount++;
                 if (resultText != null)
                 {
-                    resultText.text = actuallyRecordedTarget
-                        ? "DISCREPANCY DETECTED // FALSE REPORT"
-                        : "VERIFICATION FAILED // MISSING EVIDENCE";
+                    resultText.text = q.anomalyExistsInShift
+                        ? "DISCREPANCY DETECTED // FALSE DENIAL"
+                        : "DISCREPANCY DETECTED // FALSE ALARM";
                     resultText.color = new Color(1f, 0.25f, 0.25f, 1f);
                 }
 
-                // È­¸é ±Û¸®Ä¡ Æø¹ß + °üÃø½Ç Çü±¤µî 3ÃÊ°£ Á¡¸ê(Strobe) ½ÃÀÛ
-                if (glitchController != null)
-                {
-                    glitchController.TriggerGlitchBurst(duration: 1.2f, glitchPeak: 0.95f, noisePeak: 0.65f);
-                }
-                if (observationLightStrobe != null)
-                {
-                    observationLightStrobe.TriggerStrobe(duration: 3.0f);
-                }
+                TriggerPenaltyVFX(glitchDuration: 1.2f, strobeDuration: 3.0f);
+                yield return new WaitForSeconds(1.3f);
+            }
 
-                // °æ°í ¹®±¸ Àá±ñ º¸¿©ÁØ µÚ ´Ü¸»±â °­Á¦ Á¾·á -> ±ôºıÀÌ´Â °üÃø½Ç·Î ¹Ù·Î ³»º¸³¿!
-                yield return new WaitForSeconds(1.1f);
+            // ë‹¤ìŒ ì§ˆë¬¸ìœ¼ë¡œ ë„˜ì–´ê°€ê¸°
+            _currentQuestionIndex++;
+
+            if (_currentQuestionIndex < shift.questions.Count)
+            {
+                // ì•„ì§ ì´ë²ˆ êµëŒ€ ì§ˆë¬¸ì´ ë‚¨ì•˜ìœ¼ë©´ ë°”ë¡œ ë‹¤ìŒ ì§ˆë¬¸ í‘œì‹œ
+                _isVerifying = false;
+                SelectBestInitialPhoto();
+                RefreshTerminalUI();
+            }
+            else
+            {
+                // ì´ë²ˆ êµëŒ€ ëª¨ë“  ì§ˆë¬¸ ì™„ë£Œ -> ë‹¤ìŒ êµëŒ€(Shift)ë¡œ ìë™ ì „í™˜!
+                if (resultText != null)
+                {
+                    resultText.text = $"{shift.shiftTitle} COMPLETE // ADVANCING SHIFT...";
+                    resultText.color = new Color(0.6f, 0.85f, 1f, 1f);
+                }
+                yield return new WaitForSeconds(1.6f);
+
+                _currentQuestionIndex = 0;
+                shiftManager.AdvanceToNextShift();
+
                 _isVerifying = false;
                 CloseTerminal();
             }
         }
 
-        private void SetButtonsInteractable(bool state)
+        private void TriggerPenaltyVFX(float glitchDuration, float strobeDuration)
+        {
+            if (glitchController != null)
+            {
+                glitchController.TriggerGlitchBurst(duration: glitchDuration, glitchPeak: 0.95f, noisePeak: 0.65f);
+            }
+            if (observationLightStrobe != null)
+            {
+                observationLightStrobe.TriggerStrobe(duration: strobeDuration);
+            }
+        }
+
+        private void SetAnswerButtonsInteractable(bool state)
         {
             if (yesButton != null) yesButton.interactable = state;
             if (noButton != null) noButton.interactable = state;
-            if (closeButton != null) closeButton.interactable = state;
         }
 
         private void SetPlayerControlsActive(bool active)

@@ -35,6 +35,7 @@ namespace RecVerify.Core
         [SerializeField] private BodycamGlitchController glitchController;
         [SerializeField] private LightStrobeController observationLightStrobe;
         [SerializeField] private GameObject crosshairDot;
+        [SerializeField] private OfficeViewController officeViewController;
 
         [Header("타이틀 화면 UI (Title_Panel)")]
         [SerializeField] private GameObject titlePanel;
@@ -133,14 +134,15 @@ namespace RecVerify.Core
         private void EnterTitleState()
         {
             CurrentState = GameState.Title;
-            Time.timeScale = 1f; // 배경 관측실·12fps CCTV·앰비언스를 살려두기 위해 1 유지
+            Time.timeScale = 1f;
 
             if (titlePanel != null) titlePanel.SetActive(true);
             if (pausePanel != null) pausePanel.SetActive(false);
             if (endingPanel != null) endingPanel.SetActive(false);
             if (crosshairDot != null) crosshairDot.SetActive(false);
 
-            SetPlayerControlsActive(false);
+            if (officeViewController != null) officeViewController.SetGameplayActive(false);
+            else SetPlayerControlsActive(false);
             UnlockCursor();
         }
 
@@ -156,10 +158,17 @@ namespace RecVerify.Core
             if (titlePanel != null) titlePanel.SetActive(false);
             if (pausePanel != null) pausePanel.SetActive(false);
             if (endingPanel != null) endingPanel.SetActive(false);
-            if (crosshairDot != null) crosshairDot.SetActive(true);
 
-            SetPlayerControlsActive(true);
-            LockCursor();
+            if (officeViewController != null)
+            {
+                officeViewController.SetGameplayActive(true);
+            }
+            else
+            {
+                if (crosshairDot != null) crosshairDot.SetActive(true);
+                SetPlayerControlsActive(true);
+                LockCursor();
+            }
         }
 
         public void PauseGame()
@@ -170,7 +179,8 @@ namespace RecVerify.Core
             if (pausePanel != null) pausePanel.SetActive(true);
             if (crosshairDot != null) crosshairDot.SetActive(false);
 
-            SetPlayerControlsActive(false);
+            if (officeViewController != null) officeViewController.SetGameplayActive(false);
+            else SetPlayerControlsActive(false);
             UnlockCursor();
         }
 
@@ -182,10 +192,17 @@ namespace RecVerify.Core
             Time.timeScale = 1f;
 
             if (pausePanel != null) pausePanel.SetActive(false);
-            if (crosshairDot != null) crosshairDot.SetActive(true);
 
-            SetPlayerControlsActive(true);
-            LockCursor();
+            if (officeViewController != null)
+            {
+                officeViewController.SetGameplayActive(true);
+            }
+            else
+            {
+                if (crosshairDot != null) crosshairDot.SetActive(true);
+                SetPlayerControlsActive(true);
+                LockCursor();
+            }
         }
 
         public void RestartGame()
@@ -215,7 +232,7 @@ namespace RecVerify.Core
             if (endingPanel != null) endingPanel.SetActive(true);
             if (crosshairDot != null) crosshairDot.SetActive(false);
 
-            SetPlayerControlsActive(false);
+            if (officeViewController != null) officeViewController.SetGameplayActive(false); else SetPlayerControlsActive(false);
             UnlockCursor();
 
             int truth = surveyTerminal != null ? surveyTerminal.TruthCount : 0;

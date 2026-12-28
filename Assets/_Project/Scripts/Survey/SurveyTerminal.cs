@@ -21,6 +21,7 @@ namespace RecVerify.Survey
         [SerializeField] private PlayerInteractor playerInteractor;
         [SerializeField] private BodycamGlitchController glitchController;
         [SerializeField] private LightStrobeController observationLightStrobe;
+        [SerializeField] private OfficeViewController officeViewController;
 
         [Header("설문 UI 연결 (Survey_Panel 하위)")]
         [SerializeField] private GameObject surveyPanel;
@@ -64,8 +65,27 @@ namespace RecVerify.Survey
 
         public void Interact()
         {
+            // 자유 이동 중 단말기에 E를 누르면 자동으로 착석 + 설문 모니터로 진입
+            if (officeViewController != null && officeViewController.IsInFieldRoam)
+            {
+                officeViewController.SwitchToView(OfficeViewMode.SurveyMonitor);
+                return;
+            }
+
             if (_isTerminalOpen) return;
             OpenTerminal();
+        }
+        public void OpenFromOfficeView()
+        {
+            if (_isTerminalOpen) return;
+            OpenTerminal();
+        }
+        public void CloseFromOfficeView()
+        {
+            if (!_isTerminalOpen || _isVerifying) return;
+            _isTerminalOpen = false;
+            if (surveyPanel != null) surveyPanel.SetActive(false);
+            HorrorAudioManager.Instance?.PlayTerminalBeep(0.8f);
         }
 
         private void OpenTerminal()
@@ -73,12 +93,17 @@ namespace RecVerify.Survey
             _isTerminalOpen = true;
             _isVerifying = false;
 
-            SetPlayerControlsActive(false);
+            if (officeViewController == null)
+            {
+                SetPlayerControlsActive(false);
+            }
+
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
             SelectBestInitialPhoto();
             RefreshTerminalUI();
+            HorrorAudioManager.Instance?.PlayTerminalBeep(1.0f);
 
             if (surveyPanel != null) surveyPanel.SetActive(true);
         }
@@ -87,13 +112,19 @@ namespace RecVerify.Survey
         {
             if (!_isTerminalOpen || _isVerifying) return;
 
+            // OfficeViewController 사용 중이면 닫을 때 바로 걷기 모드가 아니라 책상 기본 시점으로 복귀
+            if (officeViewController != null)
+            {
+                officeViewController.SwitchToView(OfficeViewMode.DeskHub);
+                return;
+            }
+
             _isTerminalOpen = false;
             if (surveyPanel != null) surveyPanel.SetActive(false);
 
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             SetPlayerControlsActive(true);
-
             HorrorAudioManager.Instance?.PlayTerminalBeep(0.8f);
         }
 

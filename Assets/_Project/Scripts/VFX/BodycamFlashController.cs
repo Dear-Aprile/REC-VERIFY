@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.EventSystems;
 
 namespace RecVerify.VFX
 {
@@ -140,6 +141,8 @@ namespace RecVerify.VFX
 
         private void OnFlashPerformed(InputAction.CallbackContext context)
         {
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+
             if (!IsReady) return;
 
             _cooldownTimer = cooldownDuration;

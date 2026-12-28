@@ -243,6 +243,8 @@ namespace RecVerify.Core
                 SetPlayerControlsActive(true);
                 LockCursor();
             }
+
+            shiftManager?.PlayCurrentDayBriefingCard();
         }
 
         public void PauseGame()
@@ -325,6 +327,11 @@ namespace RecVerify.Core
             if (endingStatsText != null)
             {
                 endingStatsText.text = $"정확한 보고: {truth}건   |   불일치 보고: {lie}건";
+
+                if (endingStatsText != null && DayAnswerLog.Instance != null)
+                {
+                    endingStatsText.text += $"\n<size=18><color=#8BA4C0>{DayAnswerLog.Instance.BuildObserverSummary()}</color></size>";
+                }
             }
 
             if (lie == 0)

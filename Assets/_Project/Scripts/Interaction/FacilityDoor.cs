@@ -39,6 +39,13 @@ namespace RecVerify.Interaction
             float t = 1f - Mathf.Exp(-openSpeed * Time.deltaTime);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, targetRot, t);
         }
+        public string DoorName => doorName;
+
+        public void SetLocked(bool locked)
+        {
+            isLocked = locked;
+            if (locked) _isOpen = false;
+        }
 
         public void Interact()
         {
@@ -53,16 +60,14 @@ namespace RecVerify.Interaction
             HorrorAudioManager.Instance?.PlayDoorToggle(_isOpen);
         }
 
+        public void CloseDoor()
+        {
+            _isOpen = false;
+        }
+
         /// <summary>
         /// 추후 Shift 진행 중 이벤트로 문을 잠그거나 열 때 호출
         /// </summary>
-        public void SetLocked(bool locked)
-        {
-            isLocked = locked;
-            if (isLocked && _isOpen)
-            {
-                _isOpen = false;
-            }
-        }
+
     }
 }

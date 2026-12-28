@@ -41,6 +41,7 @@ namespace RecVerify.Audio
 
         // 절차적으로 생성한 기본 오디오 클립 (종료 시 Destroy로 메모리 해제)
         private AudioClip[] _generatedClips;
+        private AudioSource _spatialSource;
 
         private void Awake()
         {
@@ -121,6 +122,14 @@ namespace RecVerify.Audio
             _uiSource = gameObject.AddComponent<AudioSource>();
             _uiSource.playOnAwake = false;
             _uiSource.spatialBlend = 0f;
+
+            GameObject emitter = new GameObject("SpatialAudioEmitter");
+            emitter.transform.SetParent(transform);
+            _spatialSource = emitter.AddComponent<AudioSource>();
+            _spatialSource.playOnAwake = false;
+            _spatialSource.spatialBlend = 1f; // 완전 3D 입체 음향
+            _spatialSource.minDistance = 1.0f;
+            _spatialSource.maxDistance = 14.0f;
         }
 
         private void StartLoops()
@@ -191,6 +200,13 @@ namespace RecVerify.Audio
             {
                 PlayOneShot(_uiSource, terminalFailClip, 0.75f * sfxVolume, 1.0f);
             }
+        }
+        public void PlayBehindSound3D(Vector3 worldPos, bool isKnock)
+        {
+            if (_spatialSource == null) return;
+            _spatialSource.transform.position = worldPos;
+            AudioClip clip = isKnock ? doorLockedClip : footstepClip;
+            PlayOneShot(_spatialSource, clip, (isKnock ? 0.9f : 0.8f) * sfxVolume, isKnock ? 0.85f : 0.92f);
         }
 
         public void SetMasterVolume(float volume)

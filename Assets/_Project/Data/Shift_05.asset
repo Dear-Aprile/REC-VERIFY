@@ -1,0 +1,705 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fdfe3c8d6ef8844381fd535622e1893, type: 3}
+  m_Name: Shift_05
+  m_EditorClassIdentifier: 
+  shiftNumber: 5
+  shiftTitle: DAY 05
+  daySubtitle: "\uCD5C\uC885 \uAE30\uB85D"
+  timeLabel: 04:50 AM
+  briefingText: "\uAD6C\uC5ED E \uBD09\uC778\uC774 \uD574\uC81C\uB418\uC5C8\uC2B5\uB2C8\uB2E4.\n\uAD00\uCE21\uC2E4
+    \uB0B4\uBD80\uAE4C\uC9C0 \uCE68\uC785\uC774 \uAC10\uC9C0\uB418\uC5C8\uC2B5\uB2C8\uB2E4.
+    \uB9C8\uC9C0\uB9C9 \uAE30\uB85D\uC744 \uB0A8\uAE30\uC2ED\uC2DC\uC624."
+  lockedDoorNames: []
+  observationLightIntensity: 1.2
+  activeAnomalyIds:
+  - ANM_ZONEE_CORE
+  - ANM_OBSERVATION
+  - ANM_CORRIDOR_TEXT_3
+  - ANM_HUB_DRAG_MARKS
+  - ANM_ZONEC_OPEN_BOX
+  - ANM_ZONE_B
+  questions:
+  - questionType: 0
+    questionText: "Q1. \uCD5C\uBD81\uB2E8 \uAD6C\uC5ED E \uC2EC\uCE35 \uC81C\uB2E8
+      \uC704\uC758 \uD615\uCCB4\uB97C \uCD2C\uC601\uD588\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONEE_CORE
+    anomalyExistsInShift: 1
+    choiceA: "\uC608"
+    choiceB: "\uC544\uB2C8\uC624"
+    choiceC: 
+    answerKey: 
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 1
+    questionText: "Q2. \uC9C0\uAE08 \uB2F9\uC7A5 \uC790\uB9AC\uC5D0\uC11C \uC77C\uC5B4\uB098\uACE0
+      \uC2F6\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONE_B
+    anomalyExistsInShift: 1
+    choiceA: "\uC608, \uB05D\uB0B4\uACE0 \uC2F6\uC2B5\uB2C8\uB2E4"
+    choiceB: "\uC544\uC9C1 \uAD1C\uCC2E\uC2B5\uB2C8\uB2E4"
+    choiceC: "\uB2E4\uB9AC\uAC00 \uC548 \uC6C0\uC9C1\uC77C \uAC83 \uAC19\uC2B5\uB2C8\uB2E4"
+    answerKey: DAY5_LEAVE
+    followUpForA:
+      promptText: "\uD654\uBA74\uC774 \uAEBC\uC9C4 \uB4A4\uC5D0\uB3C4 \uC5EC\uAE30
+        \uD63C\uC790\uB77C\uACE0 \uBBFF\uC73C\uC2ED\uB2C8\uAE4C?"
+      choiceA: "\uB124"
+      choiceB: "\uC544\uB2C8\uC624"
+      choiceC: 
+      reactionA: "\uB098\uAC00\uC11C\uB3C4 \uB4A4\uB97C \uC870\uC2EC\uD558\uC2ED\uC2DC\uC624."
+      reactionB: "\uADF8 \uBBFF\uC74C\uB9CC \uB0A8\uC558\uAD70\uC694."
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: "\uAF64 \uC624\uB798 \uC549\uC544 \uACC4\uC2DC\uB294\uAD70\uC694.
+        \uB204\uAC00 \uBD99\uC7A1\uACE0 \uC788\uC2B5\uB2C8\uAE4C?"
+      choiceA: "\uC544\uBB34\uB3C4 \uC5C6\uC2B5\uB2C8\uB2E4"
+      choiceB: "\uBAA8\uB974\uACA0\uC2B5\uB2C8\uB2E4"
+      choiceC: 
+      reactionA: "\uC54C\uACA0\uC2B5\uB2C8\uB2E4. \uB9C8\uC9C0\uB9C9 \uBB38\uD56D\uAE4C\uC9C0
+        \uC9C4\uD589\uD558\uC2ED\uC2DC\uC624."
+      reactionB: "\uC774\uBBF8 \uC758\uC790 \uB4A4\uC5D0 \uC11C \uC788\uC744\uC9C0\uB3C4
+        \uBAA8\uB985\uB2C8\uB2E4."
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: "\uADF8\uAC74 \uB2F9\uC2E0\uB9CC\uC758 \uCC29\uAC01\uC774 \uC544\uB2D0
+        \uC218\uB3C4 \uC788\uC2B5\uB2C8\uB2E4. \uAD1C\uCC2E\uC2B5\uB2C8\uAE4C?"
+      choiceA: "\uC9C4\uD589\uD558\uACA0\uC2B5\uB2C8\uB2E4"
+      choiceB: "\uB05D\uB0B4\uACE0 \uC2F6\uC2B5\uB2C8\uB2E4"
+      choiceC: 
+      reactionA: "\uB0A8\uC740 \uAE30\uB85D\uC744 \uB9C8\uC800 \uC791\uC131\uD558\uC2ED\uC2DC\uC624."
+      reactionB: "\uB9C8\uC9C0\uB9C9 \uC751\uB2F5\uAE4C\uC9C0 \uB0A8\uACA8\uC57C
+        \uC885\uB8CC\uB429\uB2C8\uB2E4."
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 0
+    questionText: "Q3. \uAD00\uCE21\uC2E4 \uB0B4\uBD80, \uB2F9\uC2E0\uC758 \uB4F1
+      \uB4A4 \uACF5\uAC04\uC5D0 \uCE68\uC785\uD55C \uD615\uCCB4\uB97C \uCD2C\uC601\uD588\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_OBSERVATION
+    anomalyExistsInShift: 1
+    choiceA: "\uC608"
+    choiceB: "\uC544\uB2C8\uC624"
+    choiceC: 
+    answerKey: 
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 0
+    questionText: "Q4. \uC911\uC559 \uBCF5\uB3C4 \uC11C\uCABD \uBCBD \uD45C\uAE30\uAC00
+      '\uC778\uC6D0 : 3'\uC73C\uB85C \uB298\uC5B4\uB098 \uC788\uC5C8\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_CORRIDOR_TEXT_3
+    anomalyExistsInShift: 1
+    choiceA: "\uC608"
+    choiceB: "\uC544\uB2C8\uC624"
+    choiceC: 
+    answerKey: 
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 1
+    questionText: "Q5. 2\uC77C\uCC28\uC5D0 \uC8FC\uBCC0 \uBD88\uC744 \"{DAY2_ROOMLIGHT}\"\uB77C\uACE0
+      \uD588\uC2B5\uB2C8\uB2E4. \uC9C0\uAE08\uB3C4 \uAC19\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONE_B
+    anomalyExistsInShift: 1
+    choiceA: "\uAC19\uC2B5\uB2C8\uB2E4"
+    choiceB: "\uB354 \uC5B4\uB450\uC6CC\uC9C4 \uAC83 \uAC19\uC2B5\uB2C8\uB2E4"
+    choiceC: "\uB300\uB2F5\uD558\uACE0 \uC2F6\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4"
+    answerKey: DAY5_LIGHT_RECALL
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 0
+    questionText: "Q6. \uBD81\uCABD \uB85C\uBE44 \uBC14\uB2E5\uC5D0 \uAD6C\uC5ED
+      E\uC5D0\uC11C \uC774\uC5B4\uC9C0\uB294 \uBD89\uC740 \uB04C\uB9BC \uC790\uAD6D\uC774
+      \uC788\uC5C8\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_HUB_DRAG_MARKS
+    anomalyExistsInShift: 1
+    choiceA: "\uC608"
+    choiceB: "\uC544\uB2C8\uC624"
+    choiceC: 
+    answerKey: 
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 0
+    questionText: "Q7. \uAD6C\uC5ED C \uC790\uB8CC \uBCF4\uAD00\uC2E4\uC5D0 \uB4A4\uC9D1\uD78C
+      \uAC80\uC740 \uC0C1\uC790\uC640 \uD769\uC5B4\uC9C4 \uC885\uC774\uAC00 \uC788\uC5C8\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONEC_OPEN_BOX
+    anomalyExistsInShift: 1
+    choiceA: "\uC608"
+    choiceB: "\uC544\uB2C8\uC624"
+    choiceC: 
+    answerKey: 
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 0
+    questionText: "Q8. \uAD00\uB9AC\uC2E4 \uCC45\uC0C1\uC758 \uBA38\uADF8\uCEF5\uC774
+      \uB118\uC5B4\uC838 \uAC80\uC740 \uC561\uCCB4\uAC00 \uBC88\uC838 \uC788\uC5C8\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_OFFICE_MUG_SPILL
+    anomalyExistsInShift: 0
+    choiceA: "\uC608"
+    choiceB: "\uC544\uB2C8\uC624"
+    choiceC: 
+    answerKey: 
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 0
+    questionText: "Q9. \uAD6C\uC5ED B \uAD00\uCE21\uCC3D \uB108\uBA38, 3\uC77C\uCC28\uC640
+      \uAC19\uC740 \uC790\uB9AC\uC5D0 \uD615\uCCB4\uAC00 \uB2E4\uC2DC \uB098\uD0C0\uB0AC\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONE_B
+    anomalyExistsInShift: 1
+    choiceA: "\uC608"
+    choiceB: "\uC544\uB2C8\uC624"
+    choiceC: 
+    answerKey: 
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 0
+    questionText: "Q10. \uAD6C\uC5ED A \uC11C\uCABD \uBCBD\uC758 \uBC30\uC804\uBC18
+      \uBB38\uC774 \uC5F4\uB824 \uBD89\uAC8C \uBE5B\uB098\uACE0 \uC788\uC5C8\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONEA_PANEL_OPEN
+    anomalyExistsInShift: 0
+    choiceA: "\uC608"
+    choiceB: "\uC544\uB2C8\uC624"
+    choiceC: 
+    answerKey: 
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 1
+    questionText: "Q11. \uBC29\uAE08 \uB204\uAD70\uAC00 \uB2F9\uC2E0 \uC774\uB984\uC744
+      \uB0AE\uAC8C \uBD88\uB800\uC2B5\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONE_B
+    anomalyExistsInShift: 1
+    choiceA: "\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4"
+    choiceB: "\uBABB \uB4E4\uC5C8\uC2B5\uB2C8\uB2E4"
+    choiceC: "\uB0B4 \uC774\uB984\uC774 \uAE30\uC5B5\uB098\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4"
+    answerKey: DAY5_NAME
+    followUpForA:
+      promptText: "\uB300\uB2F5\uD558\uC9C0 \uC54A\uC73C\uC168\uC8E0?"
+      choiceA: "\uB300\uB2F5 \uC548 \uD588\uC2B5\uB2C8\uB2E4"
+      choiceB: "\uB098\uB3C4 \uBAA8\uB974\uAC8C \uB300\uB2F5\uD588\uC2B5\uB2C8\uB2E4"
+      choiceC: 
+      reactionA: "\uC798\uD558\uC168\uC2B5\uB2C8\uB2E4. \uC808\uB300 \uBC18\uC751\uD558\uC9C0
+        \uB9C8\uC2ED\uC2DC\uC624."
+      reactionB: "\uC774\uC81C \uB2F9\uC2E0 \uCABD\uC73C\uB85C \uB354 \uAC00\uAE4C\uC774
+        \uC62C \uAC81\uB2C8\uB2E4."
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 1
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: "\uB2E4\uC74C\uC5D4 \uB354 \uAC00\uAE4C\uC6B4 \uACF3\uC5D0\uC11C
+        \uBD80\uB97C \uAC81\uB2C8\uB2E4. \uC900\uBE44\uB418\uC168\uC2B5\uB2C8\uAE4C?"
+      choiceA: "\uB124"
+      choiceB: "\uC544\uB2C8\uC624"
+      choiceC: 
+      reactionA: "\uB9C8\uC9C0\uB9C9 \uC9C8\uBB38\uC73C\uB85C \uB118\uC5B4\uAC11\uB2C8\uB2E4."
+      reactionB: "\uC900\uBE44\uB294 \uD544\uC694 \uC5C6\uC744\uC9C0\uB3C4 \uBAA8\uB985\uB2C8\uB2E4."
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: "\uADF8\uB7FC \uC774\uC81C \uB2E4\uB978 \uC774\uB984\uC744 \uC368\uB3C4
+        \uB418\uACA0\uAD70\uC694."
+      choiceA: "\uBB34\uC2A8 \uC18C\uB9AC\uC785\uB2C8\uAE4C"
+      choiceB: "\uADF8\uB9CC\uD558\uC2ED\uC2DC\uC624"
+      choiceC: 
+      reactionA: "\uAD00\uCE21 \uAE30\uB85D\uC774 \uAC31\uC2E0\uB418\uC5C8\uC2B5\uB2C8\uB2E4."
+      reactionB: "\uC774\uC81C \uAC70\uC758 \uB05D\uB0AC\uC2B5\uB2C8\uB2E4."
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 1
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 1
+    questionText: "Q12. \uCCAB\uB0A0\uC5D0 \"{DAY1_MEAL}\"\uB77C\uACE0 \uB2F5\uD588\uC2B5\uB2C8\uB2E4.
+      \uC9D1\uC5D0 \uB3CC\uC544\uAC08 \uC218 \uC788\uB2E4\uACE0 \uBCF4\uC2ED\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONE_B
+    anomalyExistsInShift: 1
+    choiceA: "\uB3CC\uC544\uAC08 \uC218 \uC788\uC2B5\uB2C8\uB2E4"
+    choiceB: "\uBAA8\uB974\uACA0\uC2B5\uB2C8\uB2E4"
+    choiceC: "\uC65C \uADF8\uB7F0 \uAC78 \uBB3B\uC2B5\uB2C8\uAE4C"
+    answerKey: DAY5_MEAL_RECALL
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 1
+    questionText: "Q13. 1\uC77C\uCC28\uC5D0 \uB2F9\uC2E0\uC740 \"{DAY1_ALONE}\"\uC774\uB77C\uACE0
+      \uB2F5\uD588\uC2B5\uB2C8\uB2E4. \uC9C0\uAE08\uB3C4 \uAC19\uC740 \uC0DD\uAC01\uC785\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONE_B
+    anomalyExistsInShift: 1
+    choiceA: "\uADF8\uB807\uB2E4"
+    choiceB: "\uC544\uB2C8\uB2E4, \uD63C\uC790\uC600\uB358 \uC801\uC774 \uC5C6\uB2E4"
+    choiceC: 
+    answerKey: DAY5_RECALL1
+    followUpForA:
+      promptText: "\uC5EC\uC804\uD788 \uADF8\uB807\uAC8C \uC0DD\uAC01\uD558\uC2ED\uB2C8\uAE4C?"
+      choiceA: "\uADF8\uB798\uB3C4 \uD63C\uC790\uC785\uB2C8\uB2E4"
+      choiceB: "\uC774\uC81C \uD655\uC2E0\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"
+      choiceC: 
+      reactionA: "\uB2F9\uC2E0\uC758 \uACE0\uC9D1, \uB9C8\uC9C0\uB9C9\uAE4C\uC9C0
+        \uAE30\uB85D\uD588\uC2B5\uB2C8\uB2E4."
+      reactionB: "\uBCF5\uB3C4 \uBCBD\uC758 \uC22B\uC790\uB97C \uB2E4\uC2DC \uB5A0\uC62C\uB824
+        \uBCF4\uC2ED\uC2DC\uC624."
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: "\uC5B8\uC81C\uBD80\uD130 \uD63C\uC790\uC600\uB358 \uC801\uC774
+        \uC5C6\uB2E4\uACE0 \uB290\uB07C\uC168\uC2B5\uB2C8\uAE4C?"
+      choiceA: "\uCCAB\uB0A0\uBD80\uD130"
+      choiceB: "\uD615\uCCB4\uB97C \uBCF8 \uC21C\uAC04\uBD80\uD130"
+      choiceC: "\uC9C0\uAE08 \uC774 \uC21C\uAC04\uBD80\uD130"
+      reactionA: "\uADF8\uB54C\uBD80\uD130 \uACC4\uC18D \uC9C0\uCF1C\uBCF4\uACE0
+        \uC788\uC5C8\uC2B5\uB2C8\uB2E4."
+      reactionB: "\uB208\uC5D0 \uBCF4\uC600\uC744 \uBFD0, \uADF8 \uC804\uC5D0\uB3C4
+        \uC788\uC5C8\uC2B5\uB2C8\uB2E4."
+      reactionC: "\uC774\uC81C\uC11C\uC57C \uB208\uCE58\uCC44\uC168\uAD70\uC694."
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 1
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 0
+    showCorruptedPastPhoto: 0
+  - questionType: 1
+    questionText: "Q14. 2\uC77C\uCC28 \uAE30\uB85D: \"{DAY2_SOUND}\". \uADF8 \uC18C\uB9AC,
+      \uC9C0\uAE08\uB3C4 \uB4E4\uB9BD\uB2C8\uAE4C?"
+    targetAnomalyId: ANM_ZONE_B
+    anomalyExistsInShift: 1
+    choiceA: "\uC9C0\uAE08\uB3C4 \uB4E4\uB9B0\uB2E4"
+    choiceB: "\uB4E4\uB9AC\uC9C0 \uC54A\uB294\uB2E4"
+    choiceC: 
+    answerKey: DAY5_RECALL2
+    followUpForA:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForB:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    followUpForC:
+      promptText: 
+      choiceA: 
+      choiceB: 
+      choiceC: 
+      reactionA: 
+      reactionB: 
+      reactionC: 
+      triggerUneasyGlitch: 1
+      behindSoundCue: 0
+      scareOnPick: 0
+      followUpAnswerKey: 
+    behindSoundCue: 1
+    showCorruptedPastPhoto: 0

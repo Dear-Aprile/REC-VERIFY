@@ -2,12 +2,13 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using RecVerify.Audio;
 using RecVerify.Core;
 using RecVerify.Data;
 using RecVerify.Interaction;
 using RecVerify.Player;
 using RecVerify.VFX;
-using RecVerify.Audio;
+using UnityEngine.InputSystem;
 
 namespace RecVerify.Survey
 {
@@ -34,29 +35,66 @@ namespace RecVerify.Survey
         [SerializeField] private TextMeshProUGUI resultText;
         [SerializeField] private Button yesButton;
         [SerializeField] private Button noButton;
+        [SerializeField] private Button choiceCButton;
         [SerializeField] private Button closeButton;
+
+        [Header("등 뒤 3D 소리 재생 좌표 (관측실 북쪽 문 쪽)")]
+        [SerializeField] private Vector3 behindSoundWorldPos = new Vector3(0f, 1.35f, 2.3f);
 
         private bool _isTerminalOpen;
         private bool _isVerifying;
 
         private int _currentQuestionIndex = 0;
-        private int _currentPhotoIndex = 0;
+        private int _currentPhotoIndex = -1;
+        private int _lastCueShiftIndex = -1;
+        private int _lastCueQuestionIndex = -1;
+
+        private SurveyFollowUp _activeFollowUp;
+        private bool _lastFollowUpCuePlayed;
+
+        private TextMeshProUGUI _yesLabel;
+        private TextMeshProUGUI _noLabel;
+        private TextMeshProUGUI _choiceCLabel;
 
         public int TruthCount { get; private set; }
         public int LieCount { get; private set; }
-
-        public string PromptText => "[E] USE SURVEY TERMINAL";
-        public bool CanInteract => !_isTerminalOpen && (officeViewController == null || !officeViewController.IsInFieldRoam);
-
         public bool IsOpen => _isTerminalOpen;
         public bool IsVerifying => _isVerifying;
 
+        public string PromptText => "[E] 설문 단말기 사용";
+        public bool CanInteract => !_isTerminalOpen && (officeViewController == null || !officeViewController.IsInFieldRoam);
+
+
+        private float _photoScrollCooldown;
+
+        private void Update()
+        {
+            if (!_isTerminalOpen || _isVerifying || Time.timeScale <= 0f) return;
+
+            if (_photoScrollCooldown > 0f)
+                _photoScrollCooldown -= Time.unscaledDeltaTime;
+
+            if (Mouse.current != null && _photoScrollCooldown <= 0f)
+            {
+                float scrollY = Mouse.current.scroll.ReadValue().y;
+                if (Mathf.Abs(scrollY) > 0.01f)
+                {
+                    ChangePhoto(scrollY > 0f ? -1 : 1);
+                    _photoScrollCooldown = 0.14f;
+                }
+            }
+        }
         private void Awake()
         {
             if (surveyPanel != null) surveyPanel.SetActive(false);
 
-            if (yesButton != null) yesButton.onClick.AddListener(() => SubmitAnswer(true));
-            if (noButton != null) noButton.onClick.AddListener(() => SubmitAnswer(false));
+            _yesLabel = yesButton != null ? yesButton.GetComponentInChildren<TextMeshProUGUI>(true) : null;
+            _noLabel = noButton != null ? noButton.GetComponentInChildren<TextMeshProUGUI>(true) : null;
+            _choiceCLabel = choiceCButton != null ? choiceCButton.GetComponentInChildren<TextMeshProUGUI>(true) : null;
+
+            if (yesButton != null) yesButton.onClick.AddListener(() => SubmitChoice(0));
+            if (noButton != null) noButton.onClick.AddListener(() => SubmitChoice(1));
+            if (choiceCButton != null) choiceCButton.onClick.AddListener(() => SubmitChoice(2));
             if (closeButton != null) closeButton.onClick.AddListener(CloseTerminal);
 
             if (prevPhotoButton != null) prevPhotoButton.onClick.AddListener(() => ChangePhoto(-1));
@@ -65,7 +103,6 @@ namespace RecVerify.Survey
 
         public void Interact()
         {
-            // 자유 이동 중 단말기에 E를 누르면 자동으로 착석 + 설문 모니터로 진입
             if (officeViewController != null && officeViewController.IsInFieldRoam)
             {
                 officeViewController.SwitchToView(OfficeViewMode.SurveyMonitor);
@@ -75,11 +112,13 @@ namespace RecVerify.Survey
             if (_isTerminalOpen) return;
             OpenTerminal();
         }
+
         public void OpenFromOfficeView()
         {
             if (_isTerminalOpen) return;
             OpenTerminal();
         }
+
         public void CloseFromOfficeView()
         {
             if (!_isTerminalOpen || _isVerifying) return;
@@ -93,10 +132,7 @@ namespace RecVerify.Survey
             _isTerminalOpen = true;
             _isVerifying = false;
 
-            if (officeViewController == null)
-            {
-                SetPlayerControlsActive(false);
-            }
+            if (officeViewController == null) SetPlayerControlsActive(false);
 
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -112,7 +148,6 @@ namespace RecVerify.Survey
         {
             if (!_isTerminalOpen || _isVerifying) return;
 
-            // OfficeViewController 사용 중이면 닫을 때 바로 걷기 모드가 아니라 책상 기본 시점으로 복귀
             if (officeViewController != null)
             {
                 officeViewController.SwitchToView(OfficeViewMode.DeskHub);
@@ -139,10 +174,12 @@ namespace RecVerify.Survey
             ShiftData shift = shiftManager != null ? shiftManager.CurrentShift : null;
             if (shift != null && _currentQuestionIndex < shift.questions.Count)
             {
-                string targetId = shift.questions[_currentQuestionIndex].targetAnomalyId;
-                // 일치하는 사진이 있으면 자동 선택, 없으면 -1(빈 화면)로 두어 엉뚱한 사진 방지
-                _currentPhotoIndex = camcorderController.FindEvidenceIndex(targetId);
-                return;
+                SurveyQuestionData q = shift.questions[_currentQuestionIndex];
+                if (q.questionType == SurveyQuestionType.Observation)
+                {
+                    _currentPhotoIndex = camcorderController.FindEvidenceIndex(q.targetAnomalyId);
+                    return;
+                }
             }
 
             _currentPhotoIndex = -1;
@@ -155,69 +192,203 @@ namespace RecVerify.Survey
             if (count == 0) return;
 
             if (_currentPhotoIndex < 0)
-            {
                 _currentPhotoIndex = delta > 0 ? 0 : count - 1;
-            }
             else
-            {
                 _currentPhotoIndex = (_currentPhotoIndex + delta + count) % count;
-            }
+
             RefreshPhotoViewer();
+            HorrorAudioManager.Instance?.PlayTerminalBeep(1.2f);
         }
 
         private void RefreshTerminalUI()
         {
-            HorrorAudioManager.Instance?.PlayTerminalBeep(1.0f);
-
-            RefreshPhotoViewer();
-
             if (shiftManager == null || shiftManager.IsAllShiftsCompleted || shiftManager.CurrentShift == null)
             {
-                if (headerText != null) headerText.text = "OBSERVATION TERMINAL // STANDBY";
-                if (questionText != null) questionText.text = $"ALL SHIFTS COMPLETED.\nTRUTH REPORTS: {TruthCount}  |  DISCREPANCIES: {LieCount}";
+                RefreshPhotoViewer();
+                if (headerText != null) headerText.text = "관측 단말기 // 대기 모드";
+                if (questionText != null) questionText.text = $"모든 근무가 완료되었습니다.\n정확한 보고: {TruthCount}건  |  불일치: {LieCount}건";
                 if (resultText != null)
                 {
-                    resultText.text = "DUTY FINISHED";
-                    resultText.color = new Color(0.45f, 1f, 0.6f, 1f);
+                    resultText.text = "응답 대기 중...";
+                    resultText.color = Color.white;
                 }
                 SetAnswerButtonsInteractable(false);
+                if (yesButton != null) yesButton.gameObject.SetActive(true);
+                if (noButton != null) noButton.gameObject.SetActive(true);
+                if (choiceCButton != null) choiceCButton.gameObject.SetActive(false);
                 if (closeButton != null) closeButton.interactable = true;
                 return;
             }
 
             ShiftData shift = shiftManager.CurrentShift;
-            if (_currentQuestionIndex >= shift.questions.Count)
+            if (_currentQuestionIndex >= shift.questions.Count) _currentQuestionIndex = 0;
+
+            // 진행 중인 꼬리질문이 있으면 먼저 출력 (창을 닫았다 다시 열어도 이어짐)
+            if (_activeFollowUp != null)
             {
-                _currentQuestionIndex = 0;
+                RefreshFollowUpUI(shift, _activeFollowUp);
+                return;
             }
 
             SurveyQuestionData q = shift.questions[_currentQuestionIndex];
 
             if (headerText != null)
             {
-                headerText.text = $"TERMINAL // {shift.shiftTitle}  —  QUESTION {_currentQuestionIndex + 1} / {shift.questions.Count}";
+                string typeTag = q.questionType == SurveyQuestionType.Observation ? "관측 검증" : "심리 · 상태 확인";
+                headerText.text = $"{shift.shiftTitle} ({shift.daySubtitle})  —  {typeTag}  [{_currentQuestionIndex + 1} / {shift.questions.Count}]";
             }
 
-            if (questionText != null) questionText.text = q.questionText;
+            if (questionText != null)
+            {
+                questionText.text = DayAnswerLog.Instance != null
+                    ? DayAnswerLog.Instance.FormatQuestionText(q.questionText)
+                    : q.questionText;
+            }
+
+            if (yesButton != null) yesButton.gameObject.SetActive(true);
+            if (noButton != null) noButton.gameObject.SetActive(true);
+
+            if (q.questionType == SurveyQuestionType.Observation)
+            {
+                if (_yesLabel != null) _yesLabel.text = "예 (YES)";
+                if (_noLabel != null) _noLabel.text = "아니오 (NO)";
+                if (choiceCButton != null) choiceCButton.gameObject.SetActive(false);
+            }
+            else
+            {
+                if (_yesLabel != null) _yesLabel.text = string.IsNullOrEmpty(q.choiceA) ? "예" : q.choiceA;
+                if (_noLabel != null) _noLabel.text = string.IsNullOrEmpty(q.choiceB) ? "아니오" : q.choiceB;
+
+                bool hasC = !string.IsNullOrWhiteSpace(q.choiceC);
+                if (choiceCButton != null) choiceCButton.gameObject.SetActive(hasC);
+                if (hasC && _choiceCLabel != null) _choiceCLabel.text = q.choiceC;
+            }
+
+            RefreshPhotoViewer(q);
 
             if (resultText != null)
             {
-                resultText.text = "AWAITING REPORT...";
+                resultText.text = q.questionType == SurveyQuestionType.LookBehindCheck
+                    ? "응답 대기 중... ([3] 키로 뒤를 확인할 수 있습니다)"
+                    : "응답 대기 중...";
                 resultText.color = Color.white;
             }
 
             SetAnswerButtonsInteractable(true);
             if (closeButton != null) closeButton.interactable = true;
+
+            TriggerQuestionAudioCueOnce(q);
         }
 
-        private void RefreshPhotoViewer()
+        private void RefreshFollowUpUI(ShiftData shift, SurveyFollowUp fu)
         {
-            HorrorAudioManager.Instance?.PlayTerminalBeep(1.2f);
+            if (headerText != null)
+            {
+                headerText.text = $"{shift.shiftTitle} ({shift.daySubtitle})  —  추가 확인  [{_currentQuestionIndex + 1} / {shift.questions.Count}]";
+            }
+
+            if (questionText != null)
+            {
+                questionText.text = DayAnswerLog.Instance != null
+                    ? DayAnswerLog.Instance.FormatQuestionText(fu.promptText)
+                    : fu.promptText;
+            }
+
+            bool hasA = !string.IsNullOrWhiteSpace(fu.choiceA);
+            bool hasB = !string.IsNullOrWhiteSpace(fu.choiceB);
+            bool hasC = !string.IsNullOrWhiteSpace(fu.choiceC);
+
+            if (!hasA && !hasB && !hasC)
+            {
+                if (yesButton != null) yesButton.gameObject.SetActive(true);
+                if (noButton != null) noButton.gameObject.SetActive(true);
+                if (choiceCButton != null) choiceCButton.gameObject.SetActive(false);
+                if (_yesLabel != null) _yesLabel.text = "예";
+                if (_noLabel != null) _noLabel.text = "아니오";
+            }
+            else
+            {
+                if (yesButton != null) yesButton.gameObject.SetActive(hasA);
+                if (hasA && _yesLabel != null) _yesLabel.text = fu.choiceA;
+
+                if (noButton != null) noButton.gameObject.SetActive(hasB);
+                if (hasB && _noLabel != null) _noLabel.text = fu.choiceB;
+
+                if (choiceCButton != null) choiceCButton.gameObject.SetActive(hasC);
+                if (hasC && _choiceCLabel != null) _choiceCLabel.text = fu.choiceC;
+            }
+
+            if (resultText != null)
+            {
+                resultText.text = "추가 응답 대기 중...";
+                resultText.color = new Color(0.84f, 0.90f, 1f, 1f);
+            }
+
+            SetAnswerButtonsInteractable(true);
+            if (closeButton != null) closeButton.interactable = true;
+
+            if (!_lastFollowUpCuePlayed)
+            {
+                _lastFollowUpCuePlayed = true;
+                if (fu.triggerUneasyGlitch)
+                {
+                    glitchController?.TriggerGlitchBurst(duration: 0.22f, glitchPeak: 0.36f, noisePeak: 0.24f);
+                }
+                if (fu.behindSoundCue != BehindSoundCue.None)
+                {
+                    StartCoroutine(DelayedBehindSoundRoutine(fu.behindSoundCue));
+                }
+                else
+                {
+                    HorrorAudioManager.Instance?.PlayTerminalBeep(0.68f);
+                }
+            }
+        }
+
+        private void TriggerQuestionAudioCueOnce(SurveyQuestionData q)
+        {
+            if (q == null || q.behindSoundCue == BehindSoundCue.None) return;
+
+            int shiftIdx = shiftManager != null ? shiftManager.CurrentShiftIndex : 0;
+            if (_lastCueShiftIndex == shiftIdx && _lastCueQuestionIndex == _currentQuestionIndex) return;
+
+            _lastCueShiftIndex = shiftIdx;
+            _lastCueQuestionIndex = _currentQuestionIndex;
+            StartCoroutine(DelayedBehindSoundRoutine(q.behindSoundCue));
+        }
+
+        private IEnumerator DelayedBehindSoundRoutine(BehindSoundCue cue)
+        {
+            yield return new WaitForSeconds(0.45f);
+            bool isKnock = cue == BehindSoundCue.Knock;
+            HorrorAudioManager.Instance?.PlayBehindSound3D(behindSoundWorldPos, isKnock);
+            glitchController?.TriggerGlitchBurst(duration: 0.25f, glitchPeak: 0.35f, noisePeak: 0.25f);
+        }
+
+        private void RefreshPhotoViewer(SurveyQuestionData activeQuestion = null)
+        {
+            if (activeQuestion != null && activeQuestion.showCorruptedPastPhoto
+                && shiftManager != null && shiftManager.ArchivedPastPhoto != null)
+            {
+                if (snapshotImage != null)
+                {
+                    snapshotImage.texture = shiftManager.ArchivedPastPhoto;
+                    snapshotImage.color = new Color(0.88f, 0.42f, 0.42f, 1f);
+                }
+                if (evidenceInfoText != null)
+                {
+                    evidenceInfoText.text = "과거 기록 사진 // 데이터 손상됨";
+                    evidenceInfoText.color = new Color(1f, 0.32f, 0.32f, 1f);
+                }
+                if (prevPhotoButton != null) prevPhotoButton.interactable = false;
+                if (nextPhotoButton != null) nextPhotoButton.interactable = false;
+                glitchController?.TriggerGlitchBurst(duration: 0.35f, glitchPeak: 0.55f, noisePeak: 0.35f);
+                return;
+            }
 
             var evidences = camcorderController != null ? camcorderController.CapturedEvidences : null;
             int count = evidences != null ? evidences.Count : 0;
 
-            // 사진이 1장이라도 있으면 언제든 넘겨서 확인 가능
             bool canBrowse = count > 0;
             if (prevPhotoButton != null) prevPhotoButton.interactable = canBrowse;
             if (nextPhotoButton != null) nextPhotoButton.interactable = canBrowse;
@@ -234,7 +405,7 @@ namespace RecVerify.Survey
 
                 if (evidenceInfoText != null)
                 {
-                    evidenceInfoText.text = $"PHOTO [{_currentPhotoIndex + 1}/{count}]  {current.AnomalyId} ({current.DisplayName})";
+                    evidenceInfoText.text = $"사진 [{_currentPhotoIndex + 1}/{count}]  {current.AnomalyId} ({current.DisplayName})";
                     evidenceInfoText.color = new Color(0.45f, 1f, 0.6f, 1f);
                 }
             }
@@ -249,155 +420,256 @@ namespace RecVerify.Survey
                 if (evidenceInfoText != null)
                 {
                     evidenceInfoText.text = count > 0
-                        ? $"NO MATCHING PHOTO  (ALBUM: {count} — USE < PREV / NEXT >)"
-                        : "NO EVIDENCE PHOTOS CAPTURED [0/0]";
+                        ? $"일치하는 증거 사진 없음  (보관 {count}장 — 휠 / 이전·다음)"
+                        : "촬영된 증거 사진 없음 [0/0]";
                     evidenceInfoText.color = new Color(1f, 0.65f, 0.25f, 1f);
                 }
             }
         }
 
-        private void SubmitAnswer(bool answeredYes)
+        private void SubmitChoice(int choiceIndex)
         {
             if (_isVerifying || shiftManager == null || shiftManager.CurrentShift == null) return;
-            StartCoroutine(VerifyReportRoutine(answeredYes));
+            StartCoroutine(VerifyReportRoutine(choiceIndex));
         }
 
-        private IEnumerator VerifyReportRoutine(bool answeredYes)
+        private IEnumerator VerifyReportRoutine(int choiceIndex)
         {
             _isVerifying = true;
             SetAnswerButtonsInteractable(false);
             if (closeButton != null) closeButton.interactable = false;
 
-            if (resultText != null)
-            {
-                resultText.color = new Color(0.75f, 0.88f, 1f, 1f);
-                resultText.text = "VERIFYING SIGNAL.";
-                yield return new WaitForSeconds(0.35f);
-                resultText.text = "VERIFYING SIGNAL..";
-                yield return new WaitForSeconds(0.35f);
-                resultText.text = "VERIFYING SIGNAL...";
-                yield return new WaitForSeconds(0.35f);
-            }
-
             ShiftData shift = shiftManager.CurrentShift;
-            SurveyQuestionData q = shift.questions[_currentQuestionIndex];
-            bool hasPhoto = camcorderController != null && camcorderController.HasRecordedAnomaly(q.targetAnomalyId);
 
-            // 케이스 1: 실제로 존재하는 이상 현상에 YES라고 했지만, 증거 사진을 안 찍어온 경우 -> 다시 찍어오게 퇴장
-            if (q.anomalyExistsInShift && answeredYes && !hasPhoto)
+            // ===== 꼬리질문 응답 처리 =====
+            if (_activeFollowUp != null)
             {
+                SurveyFollowUp fu = _activeFollowUp;
+                string pickedFu = fu.GetChoice(choiceIndex);
+                if (string.IsNullOrEmpty(pickedFu)) pickedFu = choiceIndex == 0 ? "예" : "아니오";
+
+                DayAnswerLog.Instance?.RecordPersonalAnswer(fu.followUpAnswerKey, pickedFu);
+
+                string reaction = fu.GetReaction(choiceIndex);
                 if (resultText != null)
                 {
-                    HorrorAudioManager.Instance?.PlayTerminalResult(false);
-
-                    resultText.text = "MISSING PHOTO EVIDENCE // RECORD IT FIRST";
-                    resultText.color = new Color(1f, 0.65f, 0.2f, 1f);
+                    resultText.text = string.IsNullOrWhiteSpace(reaction)
+                        ? $"기록됨 // \"{pickedFu}\""
+                        : reaction;
+                    resultText.color = fu.scareOnPick
+                        ? new Color(1f, 0.36f, 0.36f, 1f)
+                        : new Color(0.68f, 0.86f, 1f, 1f);
                 }
 
-                TriggerPenaltyVFX(glitchDuration: 0.7f, strobeDuration: 1.8f);
-                yield return new WaitForSeconds(1.3f);
+                if (fu.scareOnPick)
+                {
+                    HorrorAudioManager.Instance?.PlayTerminalResult(false);
+                    glitchController?.TriggerGlitchBurst(duration: 0.45f, glitchPeak: 0.72f, noisePeak: 0.45f);
+                }
+                else
+                {
+                    HorrorAudioManager.Instance?.PlayTerminalBeep(0.84f);
+                }
 
-                _isVerifying = false;
-                CloseTerminal();
+                yield return new WaitForSeconds(string.IsNullOrWhiteSpace(reaction) ? 0.55f : 0.95f);
+
+                _activeFollowUp = null;
+                _lastFollowUpCuePlayed = false;
+
+                yield return StartCoroutine(AdvanceToNextQuestionOrShiftRoutine(shift));
                 yield break;
             }
 
-            // 케이스 2: 진실 판정 (있으면 사진+YES / 없으면 NO)
-            bool isTruth = (q.anomalyExistsInShift && answeredYes && hasPhoto)
-                        || (!q.anomalyExistsInShift && !answeredYes);
+            SurveyQuestionData q = shift.questions[_currentQuestionIndex];
 
-            if (isTruth)
+            if (q.questionType != SurveyQuestionType.PersonalChoice && resultText != null)
             {
-                TruthCount++;
+                resultText.color = new Color(0.75f, 0.88f, 1f, 1f);
+                resultText.text = "신호 검증 중.";
+                yield return new WaitForSeconds(0.28f);
+                resultText.text = "신호 검증 중..";
+                yield return new WaitForSeconds(0.28f);
+                resultText.text = "신호 검증 중...";
+                yield return new WaitForSeconds(0.28f);
+            }
 
-                HorrorAudioManager.Instance?.PlayTerminalResult(true);
-                if (resultText != null)
+            // ===== 유형 A: 관측 검증 =====
+            if (q.questionType == SurveyQuestionType.Observation)
+            {
+                bool answeredYes = (choiceIndex == 0);
+                bool hasPhoto = camcorderController != null && camcorderController.HasRecordedAnomaly(q.targetAnomalyId);
+
+                if (q.anomalyExistsInShift && answeredYes && !hasPhoto)
                 {
-                    resultText.text = q.anomalyExistsInShift
-                        ? "VERIFIED // EVIDENCE MATCHED"
-                        : "VERIFIED // ZONE CONFIRMED CLEAR";
-                    resultText.color = new Color(0.35f, 1f, 0.55f, 1f);
+                    if (resultText != null)
+                    {
+                        resultText.text = "증거 사진 누락 // 현장에서 3초 녹화 후 다시 보고하십시오";
+                        resultText.color = new Color(1f, 0.65f, 0.2f, 1f);
+                    }
+
+                    HorrorAudioManager.Instance?.PlayTerminalResult(false);
+                    TriggerPenaltyVFX(glitchDuration: 0.7f, strobeDuration: 1.8f);
+                    yield return new WaitForSeconds(1.4f);
+
+                    _isVerifying = false;
+                    CloseTerminal();
+                    yield break;
                 }
+
+                bool isTruth = (q.anomalyExistsInShift && answeredYes && hasPhoto)
+                            || (!q.anomalyExistsInShift && !answeredYes);
+
+                if (isTruth)
+                {
+                    TruthCount++;
+                    HorrorAudioManager.Instance?.PlayTerminalResult(true);
+                    if (resultText != null)
+                    {
+                        resultText.text = q.anomalyExistsInShift
+                            ? "검증 완료 // 증거 사진 일치"
+                            : "검증 완료 // 정상 구역 확인";
+                        resultText.color = new Color(0.35f, 1f, 0.55f, 1f);
+                    }
+                    yield return new WaitForSeconds(0.95f);
+                }
+                else
+                {
+                    LieCount++;
+                    HorrorAudioManager.Instance?.PlayTerminalResult(false);
+                    if (resultText != null)
+                    {
+                        resultText.text = q.anomalyExistsInShift
+                            ? "불일치 감지 // 허위 은폐 보고"
+                            : "불일치 감지 // 허위 이상 보고";
+                        resultText.color = new Color(1f, 0.25f, 0.25f, 1f);
+                    }
+
+                    TriggerPenaltyVFX(glitchDuration: 1.2f, strobeDuration: 3.0f);
+                    yield return new WaitForSeconds(1.25f);
+                }
+            }
+            // ===== 유형 B(행동): 실제 뒤돌아보기 수행 여부 감지 =====
+            else if (q.questionType == SurveyQuestionType.LookBehindCheck)
+            {
+                bool actuallyLooked = DayAnswerLog.Instance != null && DayAnswerLog.Instance.LookedBehindForCurrentQuestion;
+                bool claimedLooked = (choiceIndex == 0);
+                DayAnswerLog.Instance?.SetLookBehindCheckResult(actuallyLooked);
+
+                if (claimedLooked && !actuallyLooked)
+                {
+                    LieCount++;
+                    HorrorAudioManager.Instance?.PlayTerminalResult(false);
+                    if (resultText != null)
+                    {
+                        resultText.text = "거짓 응답 감지 // 당신은 뒤를 돌아보지 않았습니다.";
+                        resultText.color = new Color(1f, 0.25f, 0.25f, 1f);
+                    }
+                    TriggerPenaltyVFX(glitchDuration: 1.1f, strobeDuration: 2.5f);
+                }
+                else if (actuallyLooked)
+                {
+                    HorrorAudioManager.Instance?.PlayTerminalResult(true);
+                    if (resultText != null)
+                    {
+                        resultText.text = "행동 기록됨 // 등 뒤 시선 확인 완료.";
+                        resultText.color = new Color(0.65f, 0.85f, 1f, 1f);
+                    }
+                }
+                else
+                {
+                    HorrorAudioManager.Instance?.PlayTerminalBeep(0.65f);
+                    if (resultText != null)
+                    {
+                        resultText.text = "기록됨 // 보지 않는 편이 나을 수도 있습니다.";
+                        resultText.color = new Color(1f, 0.65f, 0.25f, 1f);
+                    }
+                    glitchController?.TriggerGlitchBurst(duration: 0.4f, glitchPeak: 0.45f, noisePeak: 0.3f);
+                }
+
                 yield return new WaitForSeconds(1.1f);
             }
+            // ===== 유형 B/C: 일상 · 개인 · 기억 콜백 다지선다 =====
             else
             {
-                // 케이스 3: 거짓 보고(있는 걸 NO / 없는 걸 YES) -> 강력한 공포 피드백!
-                LieCount++;
-                HorrorAudioManager.Instance?.PlayTerminalResult(false);
+                string picked = choiceIndex == 0 ? q.choiceA : (choiceIndex == 1 ? q.choiceB : q.choiceC);
+                DayAnswerLog.Instance?.RecordPersonalAnswer(q.answerKey, picked);
+
+                HorrorAudioManager.Instance?.PlayTerminalBeep(0.92f);
                 if (resultText != null)
                 {
-                    resultText.text = q.anomalyExistsInShift
-                        ? "DISCREPANCY DETECTED // FALSE DENIAL"
-                        : "DISCREPANCY DETECTED // FALSE ALARM";
-                    resultText.color = new Color(1f, 0.25f, 0.25f, 1f);
+                    resultText.text = $"응답 기록 완료 // \"{picked}\"";
+                    resultText.color = new Color(0.68f, 0.86f, 1f, 1f);
                 }
-
-                TriggerPenaltyVFX(glitchDuration: 1.2f, strobeDuration: 3.0f);
-                yield return new WaitForSeconds(1.3f);
+                yield return new WaitForSeconds(0.45f);
             }
 
-            // 다음 질문으로 넘어가기
+            // 선택한 답에 꼬리질문이 있으면 다음 문항으로 넘기지 않고 즉시 추가 질문 표시
+            SurveyFollowUp followUp = q.GetFollowUp(choiceIndex);
+            if (followUp != null)
+            {
+                _activeFollowUp = followUp;
+                _lastFollowUpCuePlayed = false;
+                _isVerifying = false;
+                RefreshTerminalUI();
+                yield break;
+            }
+
+            yield return StartCoroutine(AdvanceToNextQuestionOrShiftRoutine(shift));
+        }
+
+        private IEnumerator AdvanceToNextQuestionOrShiftRoutine(ShiftData shift)
+        {
+            DayAnswerLog.Instance?.ResetQuestionLookBehindFlag();
             _currentQuestionIndex++;
 
             if (_currentQuestionIndex < shift.questions.Count)
             {
-                // 아직 이번 교대 질문이 남았으면 바로 다음 질문 표시
                 _isVerifying = false;
                 SelectBestInitialPhoto();
                 RefreshTerminalUI();
             }
             else
             {
-                // 이번 교대 모든 질문 완료 -> 다음 교대(Shift)로 자동 전환!
                 if (resultText != null)
                 {
-                    resultText.text = $"{shift.shiftTitle} COMPLETE // ADVANCING SHIFT...";
+                    resultText.text = $"{shift.shiftTitle} 보고 완료 // 다음 근무 일차로 전환합니다...";
                     resultText.color = new Color(0.6f, 0.85f, 1f, 1f);
                 }
-                yield return new WaitForSeconds(1.6f);
+                yield return new WaitForSeconds(1.3f);
 
                 _currentQuestionIndex = 0;
-                shiftManager.AdvanceToNextShift();
-
-                _currentQuestionIndex = 0;
-                shiftManager.AdvanceToNextShift();
+                _lastCueShiftIndex = -1;
+                _lastCueQuestionIndex = -1;
+                _activeFollowUp = null;
+                _lastFollowUpCuePlayed = false;
 
                 _isVerifying = false;
-                if (shiftManager.IsAllShiftsCompleted)
+
+                if (shiftManager.CurrentShiftIndex + 1 >= shiftManager.TotalShifts)
                 {
                     _isTerminalOpen = false;
                     if (surveyPanel != null) surveyPanel.SetActive(false);
-                    SetPlayerControlsActive(false);
-                    Cursor.lockState = CursorLockMode.None;
-                    Cursor.visible = true;
+                    shiftManager.AdvanceToNextShift();
                 }
                 else
                 {
                     CloseTerminal();
+                    shiftManager.AdvanceToNextShift();
                 }
-
-                _isVerifying = false;
-                CloseTerminal();
             }
         }
 
         private void TriggerPenaltyVFX(float glitchDuration, float strobeDuration)
         {
-            if (glitchController != null)
-            {
-                glitchController.TriggerGlitchBurst(duration: glitchDuration, glitchPeak: 0.95f, noisePeak: 0.65f);
-            }
-            if (observationLightStrobe != null)
-            {
-                observationLightStrobe.TriggerStrobe(duration: strobeDuration);
-            }
+            glitchController?.TriggerGlitchBurst(duration: glitchDuration, glitchPeak: 0.95f, noisePeak: 0.65f);
+            observationLightStrobe?.TriggerStrobe(duration: strobeDuration);
         }
 
         private void SetAnswerButtonsInteractable(bool state)
         {
             if (yesButton != null) yesButton.interactable = state;
             if (noButton != null) noButton.interactable = state;
+            if (choiceCButton != null) choiceCButton.interactable = state;
         }
 
         private void SetPlayerControlsActive(bool active)

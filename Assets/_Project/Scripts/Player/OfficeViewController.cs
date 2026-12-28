@@ -5,6 +5,8 @@ using UnityEngine.UI;
 using RecVerify.Audio;
 using RecVerify.Survey;
 using RecVerify.VFX;
+using System;
+using RecVerify.Core;
 
 namespace RecVerify.Player
 {
@@ -131,7 +133,19 @@ namespace RecVerify.Player
 
         private void Update()
         {
-            if (!_isGameplayActive || !IsSeated) return;
+            if (!_isGameplayActive) return;
+
+            if (CurrentMode == OfficeViewMode.FieldRoam)
+            {
+                // 책상 근처(3m 이내)에서 [Q] 키를 누르면 의자 조준 없이도 바로 착석
+                if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame
+                    && deskStandPoint != null && playerRoot != null
+                    && Vector3.Distance(playerRoot.position, deskStandPoint.position) <= 3.0f)
+                {
+                    SwitchToView(OfficeViewMode.DeskHub);
+                }
+                return;
+            }
 
             HandleSeatedShortcuts();
             UpdateCameraGlideAndLook();
@@ -255,6 +269,10 @@ namespace RecVerify.Player
         private void ApplySeatedState(OfficeViewMode targetMode, bool instant)
         {
             CurrentMode = targetMode;
+            if (targetMode == OfficeViewMode.LookBehind)
+            {
+                DayAnswerLog.Instance?.NotifyLookedBehind();
+            }
             _seatedYaw = 0f;
             _seatedPitch = 0f;
             _currentLookRot = Quaternion.identity;

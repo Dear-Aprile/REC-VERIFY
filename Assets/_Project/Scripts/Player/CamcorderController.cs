@@ -31,6 +31,8 @@ namespace RecVerify.Player
 
         [Header("피사체 프레임 판정 범위 (화면 중앙 0.5 기준)")]
         [SerializeField] private float frameHalfMargin = 0.22f;
+        [SerializeField] private float closeRangeDistance = 3.0f;
+        [SerializeField] private float closeFrameHalfMargin = 0.42f;
         [SerializeField] private float progressDecaySpeed = 0.7f;
 
         [Header("스냅샷 캡처 설정 (16:9 저해상도 바디캠 증거 사진)")]
@@ -186,35 +188,42 @@ namespace RecVerify.Player
         {
             if (playerCamera == null) return;
 
-            AnomalyTarget bestTarget = null;
-            float closestCenterDist = float.MaxValue;
             Vector3 camPos = playerCamera.transform.position;
 
-            foreach (AnomalyTarget anomaly in AnomalyTarget.ActiveAnomalies)
+            // 1순위: 화면 정중앙 레이캐스트 (큰 오브젝트·인영에 바짝 붙어도 콜라이더만 조준하면 즉시 인식)
+            AnomalyTarget bestTarget = DetectByCenterRay(camPos);
+
+            // 2순위: 뷰파인더 프레임 검사 (콜라이더가 없는 스크래치·낙서·소실 자국 포함)
+            if (bestTarget == null)
             {
-                if (anomaly == null || !anomaly.IsDetectable) continue;
+                float closestCenterDist = float.MaxValue;
 
-                Vector3 targetPos = anomaly.TargetPosition;
-                float distance = Vector3.Distance(camPos, targetPos);
-                if (distance > anomaly.MaxRecordDistance) continue;
-
-                Vector3 vp = playerCamera.WorldToViewportPoint(targetPos);
-                if (vp.z <= 0f) continue;
-                if (Mathf.Abs(vp.x - 0.5f) > frameHalfMargin || Mathf.Abs(vp.y - 0.5f) > frameHalfMargin)
-                    continue;
-
-                Vector3 dir = (targetPos - camPos).normalized;
-                if (Physics.Raycast(camPos, dir, out RaycastHit hit, distance + 0.2f))
+                foreach (AnomalyTarget anomaly in AnomalyTarget.ActiveAnomalies)
                 {
-                    bool hitTarget = hit.transform == anomaly.transform || hit.transform.IsChildOf(anomaly.transform);
-                    if (!hitTarget) continue;
-                }
+                    if (anomaly == null || !anomaly.IsDetectable) continue;
 
-                float centerDist = Vector2.Distance(new Vector2(vp.x, vp.y), new Vector2(0.5f, 0.5f));
-                if (centerDist < closestCenterDist)
-                {
-                    closestCenterDist = centerDist;
-                    bestTarget = anomaly;
+                    Vector3 targetPos = anomaly.TargetPosition;
+                    float distance = Vector3.Distance(camPos, targetPos);
+                    if (distance > anomaly.MaxRecordDistance) continue;
+
+                    Vector3 vp = playerCamera.WorldToViewportPoint(targetPos);
+                    if (vp.z <= 0.01f) continue;
+
+                    // 가까이 접근할수록 프레임 허용 범위를 부드럽게 확장 (0.22 -> 0.42)
+                    float closeT = Mathf.InverseLerp(closeRangeDistance, 0.5f, distance);
+                    float effectiveMargin = Mathf.Lerp(frameHalfMargin, closeFrameHalfMargin, closeT);
+                    if (Mathf.Abs(vp.x - 0.5f) > effectiveMargin || Mathf.Abs(vp.y - 0.5f) > effectiveMargin)
+                        continue;
+
+                    if (!IsLineOfSightClear(camPos, targetPos, distance, anomaly))
+                        continue;
+
+                    float centerDist = Vector2.Distance(new Vector2(vp.x, vp.y), new Vector2(0.5f, 0.5f));
+                    if (centerDist < closestCenterDist)
+                    {
+                        closestCenterDist = centerDist;
+                        bestTarget = anomaly;
+                    }
                 }
             }
 
@@ -237,6 +246,59 @@ namespace RecVerify.Player
             {
                 ClearGlitchIfDriven();
             }
+        }
+
+        private AnomalyTarget DetectByCenterRay(Vector3 camPos)
+        {
+            Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            RaycastHit[] hits = Physics.RaycastAll(ray, 30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+            float nearestDist = float.MaxValue;
+            RaycastHit nearestHit = default;
+            bool foundHit = false;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Transform hitTr = hits[i].transform;
+                if (hitTr == transform || hitTr.IsChildOf(transform)) continue;
+
+                if (hits[i].distance < nearestDist)
+                {
+                    nearestDist = hits[i].distance;
+                    nearestHit = hits[i];
+                    foundHit = true;
+                }
+            }
+
+            if (!foundHit) return null;
+
+            AnomalyTarget hitAnomaly = nearestHit.transform.GetComponentInParent<AnomalyTarget>();
+            if (hitAnomaly != null && hitAnomaly.IsDetectable && nearestDist <= hitAnomaly.MaxRecordDistance)
+            {
+                return hitAnomaly;
+            }
+
+            return null;
+        }
+
+        private bool IsLineOfSightClear(Vector3 camPos, Vector3 targetPos, float distance, AnomalyTarget anomaly)
+        {
+            // 대상 점 직전(distance - 0.05f)까지만 검사해 뒤쪽 벽·바닥·책상 오판을 방지
+            float checkDistance = distance - 0.05f;
+            if (checkDistance <= 0.05f) return true;
+
+            Vector3 dir = (targetPos - camPos) / distance;
+            RaycastHit[] hits = Physics.RaycastAll(camPos, dir, checkDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Transform hitTr = hits[i].transform;
+                if (hitTr == transform || hitTr.IsChildOf(transform)) continue;
+                if (hitTr == anomaly.transform || hitTr.IsChildOf(anomaly.transform)) continue;
+                return false;
+            }
+
+            return true;
         }
 
         private void HandleRecording()
@@ -342,30 +404,25 @@ namespace RecVerify.Player
             if (zoomText != null && playerCamera != null)
             {
                 float zoomFactor = maxAimFov / Mathf.Max(1f, playerCamera.fieldOfView);
-                zoomText.text = $"ZOOM {zoomFactor:F1}x";
+                zoomText.text = $"배율 {zoomFactor:F1}x  |  보관 {_capturedEvidences.Count}장";
             }
 
             if (_detectedTarget == null)
             {
-                SetReticleVisual(new Color(1f, 1f, 1f, 0.55f), "SCANNING...", false);
+                SetReticleVisual(new Color(1f, 1f, 1f, 0.55f), "탐색 중...", false);
             }
             else if (_detectedTarget.IsRecorded)
             {
-                SetReticleVisual(new Color(0.35f, 1f, 0.55f, 0.9f), $"CAPTURED: {_detectedTarget.DisplayName}", false);
+                SetReticleVisual(new Color(0.35f, 1f, 0.55f, 0.9f), $"촬영 완료: {_detectedTarget.DisplayName}", false);
             }
             else if (_input.Player.Record.IsPressed())
             {
                 int percent = Mathf.RoundToInt(_recordProgress * 100f);
-                SetReticleVisual(new Color(1f, 0.25f, 0.25f, 1f), $"RECORDING... {percent}%", true);
+                SetReticleVisual(new Color(1f, 0.25f, 0.25f, 1f), $"녹화 중... {percent}%", true);
             }
             else
             {
-                SetReticleVisual(new Color(1f, 0.8f, 0.25f, 0.95f), "ANOMALY DETECTED — HOLD [R] TO RECORD", false);
-            }
-
-            if (recordBarFill != null)
-            {
-                recordBarFill.localScale = new Vector3(_recordProgress, 1f, 1f);
+                SetReticleVisual(new Color(1f, 0.8f, 0.25f, 0.95f), "이상 신호 감지 — [R] 길게 눌러 녹화", false);
             }
         }
 

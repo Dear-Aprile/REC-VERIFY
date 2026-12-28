@@ -4,6 +4,7 @@ using UnityEngine;
 using RecVerify.Anomaly;
 using RecVerify.Data;
 using RecVerify.Player;
+using System;
 
 namespace RecVerify.Core
 {
@@ -27,6 +28,8 @@ namespace RecVerify.Core
         public bool IsAllShiftsCompleted => _currentShiftIndex >= shifts.Count;
         public int CurrentShiftIndex => _currentShiftIndex;
         public int TotalShifts => shifts.Count;
+
+        public event Action OnAllShiftsCompleted;
 
         private void Start()
         {
@@ -54,6 +57,7 @@ namespace RecVerify.Core
                 SetAllAnomaliesInactive();
                 if (hudRecText != null) hudRecText.text = "REC  |  ALL SHIFTS DONE";
                 Debug.Log("[ShiftManager] 모든 교대(Shift)를 완료했습니다!");
+                OnAllShiftsCompleted?.Invoke();
                 return;
             }
 

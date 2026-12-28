@@ -47,6 +47,9 @@ namespace RecVerify.Survey
         public string PromptText => "[E] USE SURVEY TERMINAL";
         public bool CanInteract => !_isTerminalOpen;
 
+        public bool IsOpen => _isTerminalOpen;
+        public bool IsVerifying => _isVerifying;
+
         private void Awake()
         {
             if (surveyPanel != null) surveyPanel.SetActive(false);
@@ -325,6 +328,23 @@ namespace RecVerify.Survey
 
                 _currentQuestionIndex = 0;
                 shiftManager.AdvanceToNextShift();
+
+                _currentQuestionIndex = 0;
+                shiftManager.AdvanceToNextShift();
+
+                _isVerifying = false;
+                if (shiftManager.IsAllShiftsCompleted)
+                {
+                    _isTerminalOpen = false;
+                    if (surveyPanel != null) surveyPanel.SetActive(false);
+                    SetPlayerControlsActive(false);
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                }
+                else
+                {
+                    CloseTerminal();
+                }
 
                 _isVerifying = false;
                 CloseTerminal();

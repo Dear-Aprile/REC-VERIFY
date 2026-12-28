@@ -39,6 +39,8 @@ namespace RecVerify.VFX
         [Tooltip("1.0 = 강함(기본), 0.6 = 보통, 0.3 = 광과민성 완화")]
         [SerializeField] private float flashIntensityMultiplier = 1.0f;
 
+        [SerializeField] private BodycamGlitchController glitchController;
+
         private GameInputActions _input;
 
         // 런타임 Volume 프로필에서 가져온 오버라이드 참조
@@ -142,6 +144,12 @@ namespace RecVerify.VFX
             {
                 StopCoroutine(_flashCoroutine);
             }
+
+            if (glitchController != null)
+            {
+                glitchController.TriggerGlitchBurst(duration: 0.28f, glitchPeak: 0.45f, noisePeak: 0.35f);
+            }
+
             _flashCoroutine = StartCoroutine(FlashSequenceRoutine());
         }
 

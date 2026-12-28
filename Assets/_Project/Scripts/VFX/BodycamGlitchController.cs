@@ -37,6 +37,10 @@ namespace RecVerify.VFX
         private float _currentNoise;
         private Coroutine _burstCoroutine;
 
+        // HUD(타임코드 글리치, 오디오 파형)에서 현재 노이즈 수치를 읽기 위한 프로퍼티
+        public float CurrentGlitchLevel => _currentGlitch;
+        public float CurrentNoiseLevel => _currentNoise;
+
         private void Awake()
         {
             ApplyDefaultValues();

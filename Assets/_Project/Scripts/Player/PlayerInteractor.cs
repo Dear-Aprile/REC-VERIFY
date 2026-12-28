@@ -58,7 +58,7 @@ namespace RecVerify.Player
             Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
 
             // 벽 너머의 문을 투시해 여는 버그를 막기 위해 전체 레이어로 먼저 발사
-            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance))
+            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Collide))
             {
                 bool isInteractableLayer = ((1 << hit.collider.gameObject.layer) & interactableLayer.value) != 0;
 

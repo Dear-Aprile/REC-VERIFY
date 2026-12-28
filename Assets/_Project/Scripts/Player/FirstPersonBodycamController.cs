@@ -53,6 +53,7 @@ namespace RecVerify.Player
         private bool _isCrouching;
 
         private float _prevBobSin;
+        private bool _headBobEnabled = true;
 
         private void Awake()
         {
@@ -189,6 +190,7 @@ namespace RecVerify.Player
                 bool isSprinting = _input.Player.Sprint.IsPressed() && !_isCrouching && moveInput.y > 0.1f;
                 float freq = isSprinting ? sprintBobFrequency : walkBobFrequency;
                 float amp = isSprinting ? sprintBobAmplitude : walkBobAmplitude;
+                if (!_headBobEnabled) amp = 0f;
 
                 _bobTimer += Time.deltaTime * freq;
                 float curSin = Mathf.Sin(_bobTimer);
@@ -227,6 +229,15 @@ namespace RecVerify.Player
                 bodycamLight.enabled = !bodycamLight.enabled;
                 HorrorAudioManager.Instance?.PlayFlashlightToggle(bodycamLight.enabled);
             }
+        }
+        public void SetMouseSensitivity(float sensitivity)
+        {
+            mouseSensitivity = Mathf.Clamp(sensitivity, 0.03f, 0.5f);
+        }
+
+        public void SetHeadBobEnabled(bool enabled)
+        {
+            _headBobEnabled = enabled;
         }
     }
 }

@@ -46,7 +46,7 @@ namespace RecVerify.Survey
         public int LieCount { get; private set; }
 
         public string PromptText => "[E] USE SURVEY TERMINAL";
-        public bool CanInteract => !_isTerminalOpen;
+        public bool CanInteract => !_isTerminalOpen && (officeViewController == null || !officeViewController.IsInFieldRoam);
 
         public bool IsOpen => _isTerminalOpen;
         public bool IsVerifying => _isVerifying;

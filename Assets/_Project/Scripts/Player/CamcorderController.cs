@@ -388,5 +388,13 @@ namespace RecVerify.Player
                 _wasGlitchDriven = false;
             }
         }
+        public void SetNormalFov(float fov)
+        {
+            normalFov = Mathf.Clamp(fov, 60f, 95f);
+            if (!_isAiming && playerCamera != null)
+            {
+                playerCamera.fieldOfView = normalFov;
+            }
+        }
     }
 }

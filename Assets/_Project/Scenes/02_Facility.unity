@@ -4004,6 +4004,7 @@ GameObject:
   - component: {fileID: 1564030580}
   - component: {fileID: 1564030579}
   - component: {fileID: 1564030582}
+  - component: {fileID: 1564030583}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -4109,6 +4110,27 @@ MonoBehaviour:
   peakChromaticAberration: 0.85
   peakFilmGrain: 1
   flashIntensityMultiplier: 1
+--- !u!114 &1564030583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1564030578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 747beb572f1c645469f956a048202e17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  glitchMaterial: {fileID: 2100000, guid: 17eb4e4ec46f136479c8fce9e0b9c224, type: 2}
+  baseGlitch: 0
+  baseNoise: 0.04
+  baseScanline: 0.08
+  maxProximityGlitch: 0.45
+  maxProximityNoise: 0.32
+  smoothReturnSpeed: 6
+  noiseStrengthMultiplier: 1
+  enableDebugKeys: 1
 --- !u!1 &1639972988
 GameObject:
   m_ObjectHideFlags: 0
